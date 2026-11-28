@@ -1,0 +1,84 @@
+# Continuous integration for the Supreme Mall Flutter app.
+#
+# Runs exactly what the README documents for local development:
+#   flutter pub get
+#   flutter analyze
+#   flutter test
+#
+# No Supabase credentials are needed: the tests never read
+# SUPABASE_URL / SUPABASE_ANON_KEY, env.json is git-ignored, and every
+# repository method returns an empty list when Supabase is not initialised —
+# which is precisely the state widget tests run in.
+#
+# Analyzer findings are published as GitHub annotations (on the diff and in the
+# Files-changed tab) as well as in the job summary, so a failure is actionable
+# without digging through raw logs.
+
+name: Flutter
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the older run.
+concurrency:
+  group: flutter-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # pubspec.lock requires Flutter >= 3.47.0 (Dart >= 3.13.7) and the project
+      # was created on the stable channel (see .metadata), so this tracks the
+      # latest stable release. To pin an exact version instead, replace
+      # `channel` with `flutter-version: "<version>"`.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project source
+        run: |
+          set -o pipefail
+          flutter analyze --format=machine | tee "$RUNNER_TEMP/analyze.txt"
+
+      # Machine format is SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE;
+      # turning each line into an ::error:: makes the failures readable in the
+      # pull request instead of only in the raw job log.
+      - name: Publish analyzer findings
+        if: failure()
+        run: |
+          file="$RUNNER_TEMP/analyze.txt"
+          [ -f "$file" ] || exit 0
+          awk -F'|' 'NF >= 8 && $1 == "ERROR" {
+            printf "::error file=%s,line=%s,col=%s::%s %s\n", $4, $5, $6, $3, $8
+          }' "$file"
+          {
+            echo "### flutter analyze"
+            echo '```'
+            head -c 60000 "$file"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run tests
+        run: flutter test --reporter expanded
