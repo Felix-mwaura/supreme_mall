@@ -2,6 +2,7 @@
 ///
 /// Kept free of Flutter imports so they stay unit testable, and tolerant of
 /// PostgREST's habit of returning `numeric` either as a number or as a string.
+library;
 
 /// A category inside a department (Groceries, Breakfast, Vegetables…).
 class ProductCategory {

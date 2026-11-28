@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
 /// Inline, dismissible error for a form. Errors the user must act on stay on
