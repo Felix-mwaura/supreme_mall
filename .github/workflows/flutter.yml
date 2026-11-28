@@ -1,0 +1,184 @@
+# Continuous integration for the Supreme Mall Flutter app.
+#
+# Runs exactly what the README documents for local development:
+#   flutter pub get
+#   flutter analyze
+#   flutter test
+#
+# No Supabase credentials are needed: the tests never read
+# SUPABASE_URL / SUPABASE_ANON_KEY, env.json is git-ignored, and every
+# repository method returns an empty list when Supabase is not initialised —
+# which is precisely the state widget tests run in.
+#
+# Analyzer and test output, and build failures, are posted as a comment on the
+# pull request (and repeated in the job summary), so a failure is readable in
+# the PR instead of buried in a raw log.
+#
+# A second job builds the app for real — a debug APK (the artefact that ships)
+# and a web bundle (the development target the README documents). Analysis
+# proves the code type-checks; only a build proves it links, packages and runs
+# through Gradle.
+
+name: Flutter
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read        # checkout
+  pull-requests: write  # post the analyzer output when analysis fails
+
+# A newer push to the same branch or pull request replaces the older run.
+concurrency:
+  group: flutter-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # pubspec.lock requires Flutter >= 3.47.0 (Dart >= 3.13.7) and the project
+      # was created on the stable channel (see .metadata), so this tracks the
+      # latest stable release. To pin an exact version instead, replace
+      # `channel` with `flutter-version: "<version>"`.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Errors and warnings fail the build; infos are reported but not fatal.
+      # Reason: Flutter 3.47 deprecates `package:flutter/material.dart` wholesale
+      # in favour of `package:material_ui/material_ui.dart`, which flags every
+      # file in the project. Migrating is a real decision for the owner, not
+      # something CI should force on a red build.
+      - name: Analyze project source
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/analyze.txt"
+
+      # A failing analyze step otherwise shows only "exit code 1". Posting the
+      # output on the pull request makes the actual findings readable there.
+      - name: Publish analyzer findings
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="$RUNNER_TEMP/analyze.txt"
+          [ -f "$file" ] || exit 0
+          {
+            echo 'Analyzer findings for this push (posted automatically by CI):'
+            echo
+            echo '```'
+            head -c 55000 "$file"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run tests
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee "$RUNNER_TEMP/test.txt"
+
+      - name: Publish test failures
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="$RUNNER_TEMP/test.txt"
+          [ -f "$file" ] || exit 0
+          {
+            echo 'Test failures for this push (posted automatically by CI):'
+            echo
+            echo '```'
+            tail -c 40000 "$file"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # AGP 9.1.1 / Kotlin 2.4.0 with sourceCompatibility 17 (see
+      # android/app/build.gradle.kts); the runner's default JDK is not pinned,
+      # so pin it here.
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Debug, not release: it exercises Gradle, the Android manifest, the
+      # Kotlin sources and asset packaging, and it does not need a signing key.
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build-apk.txt"
+
+      - name: Build web bundle
+        run: |
+          set -o pipefail
+          flutter build web --release 2>&1 | tee "$RUNNER_TEMP/build-web.txt"
+
+      - name: Publish build failure
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'Build failed for this push (posted automatically by CI):'
+            echo
+            for f in "$RUNNER_TEMP/build-apk.txt" "$RUNNER_TEMP/build-web.txt"; do
+              [ -f "$f" ] || continue
+              echo "**$(basename "$f" .txt)**"
+              echo '```'
+              tail -c 20000 "$f"
+              echo '```'
+            done
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Installable on a phone, straight from the run page — useful for the
+      # owner to eyeball a change without a local Flutter install.
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: supreme-mall-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

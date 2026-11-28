@@ -186,9 +186,18 @@ screens never talk to Supabase directly — they call `AuthService` or
 ## 7. Tests
 
 ```bash
-flutter test          # 6 files, 37 tests
-flutter analyze       # must report no issues
+flutter test                       # 6 files, 37 tests
+flutter analyze --no-fatal-infos   # errors and warnings must be zero
 ```
+
+CI (`.github/workflows/flutter.yml`) runs these two commands plus a real build on
+every pull request and on `main`: it produces a **debug APK** (uploaded as a run
+artefact, installable on a phone) and the **web bundle**. Analysis proves the code
+type-checks; only the build proves Gradle, the manifest, Kotlin and asset packaging
+work. `--no-fatal-infos` is deliberate: Flutter 3.47 deprecates
+`package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`,
+which flags **every** file in the project. Errors and warnings still fail the build;
+adopting `material_ui` is an open decision, not something a red build should force.
 
 - `test/*_test.dart` — pure unit tests for models and `AuthErrorMapper`.
 - Widget tests construct the screen under test with `home:` and pump-and-settle.
@@ -197,6 +206,9 @@ flutter analyze       # must report no issues
   on that. Do not add a fake Supabase client to make a screen "look full".
 - `IndexedStack` keeps hidden tabs mounted: scope finders to the visible tab.
 - Any new widget should come with a test for its state logic, not its pixels.
+- Widget tests run on a default 800x600 surface. The Home tab scrolls: call
+  `tester.ensureVisible(...)` before tapping anything below the fold, or the tap
+  lands outside the render tree (this has already failed CI once).
 
 ---
 

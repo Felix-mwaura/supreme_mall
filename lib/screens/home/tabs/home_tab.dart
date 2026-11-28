@@ -259,7 +259,7 @@ class _TopBar extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(11, 9, 9, 9),
-                  decoration: _glassDecoration(radius: 100),
+                  decoration: darkSurface(radius: 100),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -295,7 +295,7 @@ class _TopBar extends StatelessWidget {
         Container(
           width: 40,
           height: 40,
-          decoration: _glassDecoration(radius: 100),
+          decoration: darkSurface(radius: 100),
           child: Stack(
             children: <Widget>[
               const Center(
@@ -575,7 +575,8 @@ class NearYouRow extends StatefulWidget {
 
 class _NearYouRowState extends State<NearYouRow> {
   static const CatalogueRepository _repository = CatalogueRepository();
-  late Future<List<MerchantSummary>> _future = _repository.merchants(limit: 8);
+  late final Future<List<MerchantSummary>> _future =
+      _repository.merchants(limit: 8);
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +626,7 @@ class _NearYouRowState extends State<NearYouRow> {
           return ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: merchants.length,
-            separatorBuilder: (BuildContext _, int __) => const SizedBox(width: 10),
+            separatorBuilder: (BuildContext _, int _) => const SizedBox(width: 10),
             itemBuilder: (BuildContext context, int index) {
               final MerchantSummary merchant = merchants[index];
               final SupremeDepartment department = supremeDepartments.firstWhere(
