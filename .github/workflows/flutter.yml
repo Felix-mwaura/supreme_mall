@@ -1,0 +1,58 @@
+# Continuous integration for the Supreme Mall Flutter app.
+#
+# Runs the same checks the README documents for local development:
+#   flutter pub get
+#   flutter analyze
+#   flutter test
+#
+# No Supabase credentials are needed here. The tests do not read
+# SUPABASE_URL / SUPABASE_ANON_KEY, and env.json is git-ignored, so this
+# workflow uses no secrets.
+
+name: Flutter
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the older run.
+concurrency:
+  group: flutter-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # pubspec.lock requires Flutter >= 3.47.0 (Dart >= 3.13.7) and the
+      # project was created on the stable channel (see .metadata), so this
+      # tracks the latest stable release. To pin an exact version instead,
+      # replace `channel` with `flutter-version: "<version>"`.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project source
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
