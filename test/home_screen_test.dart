@@ -62,6 +62,11 @@ void main() {
   testWidgets('service tiles jump to the Categories tab', (WidgetTester tester) async {
     await pumpShell(tester);
 
+    // The Home tab scrolls, and since Milestone 3 the "Near you" strip pushes
+    // "See all" below the fold of the default 800x600 test surface. Bring it
+    // into view before tapping, or the tap lands outside the render tree.
+    await tester.ensureVisible(find.text('See all'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
 
