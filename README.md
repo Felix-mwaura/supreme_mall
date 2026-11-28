@@ -6,6 +6,20 @@ platform launching in Nyeri, Kenya.
 
 ---
 
+## For AI agents and contributors
+
+If you are an automated agent (Codex, Claude Code, Cursor, Copilot) or picking this
+up cold, read **[`AGENTS.md`](AGENTS.md)** first. It carries the run commands, the
+hard rules (brand, no invented data, no new dependencies, no milestone hopping), the
+database and Flutter pitfalls this project has already hit, and the definition of
+done for a change.
+
+The short version: run `flutter analyze && flutter test` before claiming anything
+works, never fabricate catalogue or order data, reuse the widgets in `lib/widgets/`,
+and stop for review at the end of each milestone.
+
+---
+
 ## What is built so far
 
 **Milestone 1 — Home screen and account paths (customer + business sign-up).**
