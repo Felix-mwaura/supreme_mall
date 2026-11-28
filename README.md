@@ -1,5 +1,7 @@
 # Supreme Mall
 
+[![Flutter CI](https://github.com/Felix-mwaura/supreme_mall/actions/workflows/flutter.yml/badge.svg?branch=main)](https://github.com/Felix-mwaura/supreme_mall/actions/workflows/flutter.yml)
+
 **One app. Multiple services. Endless solutions.**
 A Flutter app for Supreme Solutions Ltd — an integrated marketplace and service-booking
 platform launching in Nyeri, Kenya.

@@ -190,8 +190,11 @@ flutter test                       # 6 files, 37 tests
 flutter analyze --no-fatal-infos   # errors and warnings must be zero
 ```
 
-CI (`.github/workflows/flutter.yml`) runs exactly these two commands on every pull
-request and on `main`. `--no-fatal-infos` is deliberate: Flutter 3.47 deprecates
+CI (`.github/workflows/flutter.yml`) runs these two commands plus a real build on
+every pull request and on `main`: it produces a **debug APK** (uploaded as a run
+artefact, installable on a phone) and the **web bundle**. Analysis proves the code
+type-checks; only the build proves Gradle, the manifest, Kotlin and asset packaging
+work. `--no-fatal-infos` is deliberate: Flutter 3.47 deprecates
 `package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`,
 which flags **every** file in the project. Errors and warnings still fail the build;
 adopting `material_ui` is an open decision, not something a red build should force.
