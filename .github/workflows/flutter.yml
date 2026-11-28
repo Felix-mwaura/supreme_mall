@@ -10,9 +10,9 @@
 # repository method returns an empty list when Supabase is not initialised —
 # which is precisely the state widget tests run in.
 #
-# Analyzer findings are published as GitHub annotations (on the diff and in the
-# Files-changed tab) as well as in the job summary, so a failure is actionable
-# without digging through raw logs.
+# When analysis fails on a pull request, the output is posted as a comment on
+# that pull request (and repeated in the job summary), so the failure is
+# readable in the PR instead of buried in a raw log.
 
 name: Flutter
 
@@ -23,9 +23,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# The job only reads the repository.
 permissions:
-  contents: read
+  contents: read        # checkout
+  pull-requests: write  # post the analyzer output when analysis fails
 
 # A newer push to the same branch or pull request replaces the older run.
 concurrency:
@@ -60,25 +60,26 @@ jobs:
       - name: Analyze project source
         run: |
           set -o pipefail
-          flutter analyze --format=machine | tee "$RUNNER_TEMP/analyze.txt"
+          flutter analyze 2>&1 | tee "$RUNNER_TEMP/analyze.txt"
 
-      # Machine format is SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE;
-      # turning each line into an ::error:: makes the failures readable in the
-      # pull request instead of only in the raw job log.
+      # A failing analyze step otherwise shows only "exit code 1". Posting the
+      # output on the pull request makes the actual findings readable there.
       - name: Publish analyzer findings
-        if: failure()
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           file="$RUNNER_TEMP/analyze.txt"
           [ -f "$file" ] || exit 0
-          awk -F'|' 'NF >= 8 && $1 == "ERROR" {
-            printf "::error file=%s,line=%s,col=%s::%s %s\n", $4, $5, $6, $3, $8
-          }' "$file"
           {
-            echo "### flutter analyze"
+            echo 'Analyzer findings for this push (posted automatically by CI):'
+            echo
             echo '```'
-            head -c 60000 "$file"
+            head -c 55000 "$file"
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run tests
         run: flutter test --reporter expanded
