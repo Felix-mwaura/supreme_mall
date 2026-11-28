@@ -87,4 +87,23 @@ jobs:
           cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run tests
-        run: flutter test --reporter expanded
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee "$RUNNER_TEMP/test.txt"
+
+      - name: Publish test failures
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="$RUNNER_TEMP/test.txt"
+          [ -f "$file" ] || exit 0
+          {
+            echo 'Test failures for this push (posted automatically by CI):'
+            echo
+            echo '```'
+            tail -c 40000 "$file"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
