@@ -10,9 +10,14 @@
 # repository method returns an empty list when Supabase is not initialised —
 # which is precisely the state widget tests run in.
 #
-# When analysis fails on a pull request, the output is posted as a comment on
-# that pull request (and repeated in the job summary), so the failure is
-# readable in the PR instead of buried in a raw log.
+# Analyzer and test output, and build failures, are posted as a comment on the
+# pull request (and repeated in the job summary), so a failure is readable in
+# the PR instead of buried in a raw log.
+#
+# A second job builds the app for real — a debug APK (the artefact that ships)
+# and a web bundle (the development target the README documents). Analysis
+# proves the code type-checks; only a build proves it links, packages and runs
+# through Gradle.
 
 name: Flutter
 
@@ -107,3 +112,73 @@ jobs:
           } > "$RUNNER_TEMP/body.md"
           gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
           cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # AGP 9.1.1 / Kotlin 2.4.0 with sourceCompatibility 17 (see
+      # android/app/build.gradle.kts); the runner's default JDK is not pinned,
+      # so pin it here.
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Debug, not release: it exercises Gradle, the Android manifest, the
+      # Kotlin sources and asset packaging, and it does not need a signing key.
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build-apk.txt"
+
+      - name: Build web bundle
+        run: |
+          set -o pipefail
+          flutter build web --release 2>&1 | tee "$RUNNER_TEMP/build-web.txt"
+
+      - name: Publish build failure
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'Build failed for this push (posted automatically by CI):'
+            echo
+            for f in "$RUNNER_TEMP/build-apk.txt" "$RUNNER_TEMP/build-web.txt"; do
+              [ -f "$f" ] || continue
+              echo "**$(basename "$f" .txt)**"
+              echo '```'
+              tail -c 20000 "$f"
+              echo '```'
+            done
+          } > "$RUNNER_TEMP/body.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Installable on a phone, straight from the run page — useful for the
+      # owner to eyeball a change without a local Flutter install.
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: supreme-mall-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
