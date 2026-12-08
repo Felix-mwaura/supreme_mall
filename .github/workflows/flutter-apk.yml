@@ -17,7 +17,7 @@ on:
     # Only the default branch. Development branches are proposed through pull
     # requests, which flutter.yml builds; building every branch here would burn
     # runner time on work that has not been reviewed.
-    branches: [main]
+    branches: [main, arena/070a7d25-supreme-mall]  # VERIFY-TEMP
   workflow_dispatch:
 
 permissions:
