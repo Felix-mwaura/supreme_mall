@@ -32,7 +32,9 @@ void main() {
     // Sections are titled in the serif display face.
     expect(find.text('Departments'), findsOneWidget);
 
-    // Later-phase departments are present but badged.
+    // The home feed is a lazy ListView now, so anything below the fold of the
+    // 800x600 test surface has to be scrolled into view before it exists.
+    await tester.scrollUntilVisible(find.text('SOON').first, 150);
     expect(find.text('SOON'), findsWidgets);
   });
 
