@@ -18,7 +18,10 @@ import '../../../widgets/dark_surface.dart';
 /// [StorefrontScreen] narrowed to that merchant, so there is one storefront
 /// implementation for every department.
 class CategoriesTab extends StatefulWidget {
-  const CategoriesTab({super.key});
+  const CategoriesTab({super.key, this.initialQuery = ''});
+
+  /// Query handed over from the Home search field. Applied once, on mount.
+  final String initialQuery;
 
   @override
   State<CategoriesTab> createState() => _CategoriesTabState();
@@ -30,9 +33,18 @@ class _CategoriesTabState extends State<CategoriesTab> {
   final TextEditingController _search = TextEditingController();
   Timer? _debounce;
 
-  String _query = '';
+  late String _query = widget.initialQuery;
   String? _departmentId;
-  late Future<List<MerchantSummary>> _future = _repository.merchants();
+  late Future<List<MerchantSummary>> _future =
+      _repository.merchants(query: widget.initialQuery.trim());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuery.isNotEmpty) {
+      _search.text = widget.initialQuery;
+    }
+  }
 
   @override
   void dispose() {

@@ -63,17 +63,25 @@ These come from the project owner and have cost real work when ignored.
    (`lib/theme/app_colors.dart`). Department accents stay as they are. Department
    accent ≠ theme: never re-theme a screen per department.
 3. **Do not change navigation** — the four-tab customer shell
-   (`Home / Categories / Orders / Profile`) and the home "bento" service hub are
-   settled. There is no cart tab yet, deliberately.
-4. **Never fabricate data.** No invented prices, discounts, ratings, delivery fees,
-   stock levels, review counts, prep times, "success" toasts. If the column does not
-   exist, the UI does not show it. This is the most frequently repeated instruction
-   in the project's history.
+   (`Home / Explore / Orders / Profile`) is settled. "Explore" is the merchant
+   directory that the code still calls `categories`; rename the UI, not the enum,
+   unless you are prepared to touch every tab reference. There is no cart tab yet,
+   deliberately: it needs the orders table.
+   The customer screens use the **editorial ivory** direction chosen by the owner
+   (rule 14); the home "bento" service hub it replaced is gone.
+4. **Never fabricate data — including sample rows left in place "for the build".**
+   A fake order that says "On the way" is a lie about the customer's money. If the
+   table does not exist, the screen says so and offers the next real action. No
+   invented prices, discounts, ratings, delivery fees, stock levels, review counts,
+   prep times or "success" toasts: if the column does not exist, the UI does not
+   show it. This is the most frequently repeated instruction in the project's
+   history.
 5. **No decorative or no-op controls.** If a button, chip, toggle or search field
    cannot do its job, remove it or wire it — do not ship it looking live.
 6. **Inspect before you create.** Search `lib/widgets/` and `lib/screens/` first.
-   Reuse (`darkSurface`, `DarkChip`, `DarkSearchField`, `DarkEmptyState`,
-   `AppButton`, `CatalogueImage`, `ProductCard`). Duplicate components are a defect.
+   Reuse (`lightCard`/`darkSurface`, `SectionHeader`, `MerchantCard`,
+   `PromoCarousel`, `ProductCard`, `CatalogueImage`, `AppButton`). Duplicate
+   components are a defect.
 7. **Keep `const`** wherever it is already valid. Do not strip it to make an edit
    easier.
 8. **Package imports**: `package:supreme_mall/...`, not relative parent paths.
@@ -92,6 +100,12 @@ These come from the project owner and have cost real work when ignored.
     is still unverified by a compiler. Do not add to that pile.
 13. **Do not start a new milestone without the owner's review of the current one.**
     Stop, summarise, present, wait.
+14. **Customer surfaces follow the editorial ivory direction** (owner decision,
+    Milestone 4): `AppColors.ivory` canvas, navy ink, serif only for greetings and
+    section titles (`AppText.serifDisplay` / `serifTitle`), gold only for actions
+    and the single accent that matters, everything spaced and rounded from
+    `lib/theme/design.dart`. The merchant dashboard keeps the dark bento palette.
+    Do not mix the two on one screen while converting.
 
 ---
 
@@ -102,16 +116,15 @@ lib/
   main.dart                     Supabase init, then AuthGate
   config/env.dart               SUPABASE_URL / SUPABASE_ANON_KEY from --dart-define
   models/                       department (7, static), app_profile, business_application, catalogue
-  data/demo_data.dart           SAMPLE ORDERS ONLY (catalogue is live; orders until M4)
   repositories/catalogue_repository.dart   every catalogue read (the only place that queries products)
   services/auth_service.dart    sign up / in / out / reset, profile, own business
   services/supabase_bootstrap.dart         init once; exposes client + AuthService
   screens/welcome_screen.dart   signed-out entry, both account paths
   screens/auth/                 auth_gate, customer signup, business signup, sign in, result
-  screens/home/                 customer shell + tabs (home, categories, orders, profile)
+  screens/home/                 customer shell + tabs (home, explore, orders, profile)
   screens/catalogue/            storefront_screen (one for all departments) + product_detail_screen
   screens/business/             business_status_screen (merchant side has no dashboard yet)
-  theme/                        app_colors, app_text, app_theme
+  theme/                        app_colors, app_text, app_theme, design (spacing/radius/shadow/motion tokens)
   utils/                        validators, auth_errors (AuthErrorMapper), money (ksh)
   widgets/                      reusable components — look here before building anything
 supabase/migrations/            0001_foundation, 0002_catalogue, 0003_guard_service_context (applied)

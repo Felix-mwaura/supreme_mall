@@ -3,22 +3,25 @@ import 'package:flutter/material.dart';
 import 'package:supreme_mall/models/catalogue.dart';
 import 'package:supreme_mall/models/department.dart';
 import 'package:supreme_mall/repositories/catalogue_repository.dart';
+import 'package:supreme_mall/screens/catalogue/product_detail_screen.dart';
 import 'package:supreme_mall/screens/catalogue/storefront_screen.dart';
 import 'package:supreme_mall/theme/app_colors.dart';
 import 'package:supreme_mall/theme/app_text.dart';
-import 'package:supreme_mall/widgets/dark_surface.dart';
+import 'package:supreme_mall/theme/design.dart';
+import 'package:supreme_mall/widgets/error_banner.dart';
+import 'package:supreme_mall/widgets/merchant_card.dart';
+import 'package:supreme_mall/widgets/product_card.dart';
+import 'package:supreme_mall/widgets/promo_carousel.dart';
+import 'package:supreme_mall/widgets/section_header.dart';
+import 'package:supreme_mall/widgets/supreme_logo.dart';
 
-/// Home tab of the customer shell — the "Bento" service grid.
+/// Customer home — the ivory/editorial direction.
 ///
-/// Navy is the canvas; content lives on raised surfaces and the seven
-/// departments are laid out as a bento grid: one hero tile, three medium live
-/// tiles (Shopping, Food, Fresh) and four small "soon" tiles. The frosted
-/// navigation floats above the content so catalogues scroll behind it.
-///
-/// Deliberately self-contained dark surfaces rather than a global dark
-/// [ThemeData]: the auth flow is still light, and the appearance toggle
-/// (System / Light / Dark) lands with the token pass in a later milestone.
-class HomeTab extends StatelessWidget {
+/// Everything on this screen is real: departments come from
+/// [supremeDepartments], shops from the approved businesses in Supabase,
+/// listings from `products`. Nothing is invented to fill a gap — where the data
+/// is empty, the empty state says so.
+class HomeTab extends StatefulWidget {
   const HomeTab({
     super.key,
     this.onOpenCategories,
@@ -26,61 +29,115 @@ class HomeTab extends StatelessWidget {
     this.area,
     this.onPickArea,
     this.onOpenDepartment,
+    this.onSearch,
   });
 
-  /// Switches the shell to the Categories tab ("See all").
+  /// Switches the shell to the Explore tab.
   final VoidCallback? onOpenCategories;
 
-  /// Signed-in customer's first name, for a personal greeting.
+  /// Signed-in customer's first name, for the greeting.
   final String? firstName;
 
   /// Delivery area the customer picked, and how to change it.
   final String? area;
   final VoidCallback? onPickArea;
 
-  /// Opens a live department's storefront. Falls back to the Categories tab.
+  /// Opens a live department's storefront.
   final ValueChanged<SupremeDepartment>? onOpenDepartment;
 
-  /// A live tile always ends up in that department's storefront: the shell
-  /// supplies the callback, and the tab can still open it on its own (tests,
-  /// or any future screen that embeds the dashboard).
-  /// The search bar on Home is a doorway, not a second search engine: tapping
-  /// it opens the merchant directory, where the query actually filters live
-  /// data. Without the shell's callback the Shopping storefront is the closest
-  /// equivalent, and it carries the same search field.
-  VoidCallback _openSearch(BuildContext context) {
-    return () {
-      final VoidCallback? open = onOpenCategories;
-      if (open != null) {
-        open();
-        return;
-      }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext _) => StorefrontScreen(
-            department: supremeDepartments.firstWhere(
-              (SupremeDepartment d) => d.id == 'shopping',
-              orElse: () => supremeDepartments.first,
-            ),
-          ),
-        ),
-      );
-    };
+  /// Hands a typed query to the Explore tab, which owns the real search.
+  final ValueChanged<String>? onSearch;
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  static const CatalogueRepository _repository = CatalogueRepository();
+
+  final TextEditingController _search = TextEditingController();
+  late Future<List<MerchantSummary>> _merchants;
+  late Future<List<CatalogueProduct>> _products;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
   }
 
-  VoidCallback _openDepartment(BuildContext context, SupremeDepartment department) {
-    return () {
-      final ValueChanged<SupremeDepartment>? open = onOpenDepartment;
-      if (open != null) {
-        open(department);
-        return;
-      }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext _) => StorefrontScreen(department: department),
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _load() {
+    _merchants = _repository.merchants(limit: 8);
+    _products = _repository.products(limit: 12);
+  }
+
+  void _reload() {
+    setState(_load);
+  }
+
+  // --- Navigation -----------------------------------------------------------
+
+  void _openDepartment(SupremeDepartment department) {
+    final ValueChanged<SupremeDepartment>? open = widget.onOpenDepartment;
+    if (open != null) {
+      open(department);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => StorefrontScreen(department: department),
+      ),
+    );
+  }
+
+  void _openProduct(CatalogueProduct product) {
+    final SupremeDepartment department = _departmentFor(product).$1;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => ProductDetailScreen(
+          product: product,
+          accent: department.accent,
+          icon: department.icon,
         ),
-      );
-    };
+      ),
+    );
+  }
+
+  void _submitSearch(String value) {
+    final ValueChanged<String>? search = widget.onSearch;
+    if (search != null) {
+      search(value.trim());
+      return;
+    }
+    widget.onOpenCategories?.call();
+  }
+
+  /// The department a listing belongs to, with its presentation (accent, icon).
+  (SupremeDepartment, bool) _departmentFor(CatalogueProduct product) {
+    for (final SupremeDepartment department in supremeDepartments) {
+      if (department.id == product.departmentId) {
+        return (department, true);
+      }
+    }
+    return (supremeDepartments.first, false);
+  }
+
+  // --- Build ----------------------------------------------------------------
+
+  String get _greeting {
+    final int hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good morning';
+    }
+    if (hour < 17) {
+      return 'Good afternoon';
+    }
+    return 'Good evening';
   }
 
   @override
@@ -92,134 +149,98 @@ class HomeTab extends StatelessWidget {
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 130),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: RefreshIndicator(
+        color: AppColors.navy,
+        onRefresh: () async {
+          _reload();
+          await Future.wait(<Future<void>>[_merchants, _products]);
+        },
+        child: ListView(
+          // Always scrollable so pull-to-refresh works even on a full screen.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: Gaps.navClearance),
           children: <Widget>[
-            _TopBar(area: area, onPickArea: onPickArea),
-            const SizedBox(height: 22),
-            Text(
-              firstName == null ? 'Karibu tena' : 'Karibu tena, $firstName',
-              style: AppText.caption.copyWith(color: AppColors.inkMutedOnDark, fontSize: 12.5),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Gaps.page, Gaps.md, Gaps.page, 0),
+              child: _Header(),
             ),
-            const SizedBox(height: 5),
-            Text.rich(
-              TextSpan(
-                style: AppText.display.copyWith(
-                  fontSize: 25,
-                  height: 1.18,
-                  color: AppColors.inkOnDark,
-                ),
-                children: const <TextSpan>[
-                  TextSpan(text: 'What do you need\n'),
-                  TextSpan(text: 'today?', style: TextStyle(color: AppColors.gold)),
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.xxl, Gaps.page, 0),
+              child: _Greeting(
+                greeting: _greeting,
+                firstName: widget.firstName,
+                area: widget.area,
+                onPickArea: widget.onPickArea,
               ),
             ),
-            const SizedBox(height: 16),
-            // Inert field inside a tappable shell: a tap cannot raise a
-            // keyboard that types into nothing, and the card still announces
-            // itself as a button to screen readers.
-            Semantics(
-              button: true,
-              label: 'Search merchants',
-              child: GestureDetector(
-                onTap: _openSearch(context),
-                behavior: HitTestBehavior.opaque,
-                child: const IgnorePointer(child: DarkSearchField()),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.lg, Gaps.page, 0),
+              child: _SearchField(
+                controller: _search,
+                onSubmit: _submitSearch,
+                onClear: () => setState(_search.clear),
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              children: <Widget>[
-                Text(
-                  'SERVICES',
-                  style: AppText.sectionLabel.copyWith(
-                    color: AppColors.inkMutedOnDark,
-                    fontSize: 10,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '3 live now',
-                  style: AppText.caption.copyWith(fontSize: 10, color: AppColors.gold),
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.xl, Gaps.page, 0),
+              child: PromoCarousel(departments: live, onOpen: _openDepartment),
             ),
-            const SizedBox(height: 10),
-
-            // Bento: hero (Shopping), two medium (Food, Fresh).
-            _BentoTile(
-              department: live[0],
-              wide: true,
-              height: 96,
-              onTap: _openDepartment(context, live[0]),
+            const SizedBox(height: Gaps.xxl),
+            SectionHeader(
+              title: 'Departments',
+              actionLabel: 'See all',
+              onAction: widget.onOpenCategories,
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _BentoTile(
-                    department: live[1],
-                    height: 108,
-                    onTap: _openDepartment(context, live[1]),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _BentoTile(
-                    department: live[2],
-                    height: 108,
-                    onTap: _openDepartment(context, live[2]),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Four small tiles for the later-phase departments.
-            for (int i = 0; i < soon.length; i += 2) ...<Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(child: _BentoTile(department: soon[i], height: 82, compact: true)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: i + 1 < soon.length
-                        ? _BentoTile(department: soon[i + 1], height: 82, compact: true)
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+            const SizedBox(height: Gaps.md),
+            SizedBox(
+              height: 104,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+                itemCount: live.length,
+                separatorBuilder: (_, __) => const SizedBox(width: Gaps.md),
+                itemBuilder: (BuildContext context, int index) {
+                  final SupremeDepartment department = live[index];
+                  return _DepartmentTile(
+                    department: department,
+                    onTap: () => _openDepartment(department),
+                  );
+                },
               ),
-              if (i + 2 < soon.length) const SizedBox(height: 10),
+            ),
+            if (soon.isNotEmpty) ...<Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.md, Gaps.page, 0),
+                child: Wrap(
+                  spacing: Gaps.sm,
+                  runSpacing: Gaps.sm,
+                  children: soon
+                      .map(
+                        (SupremeDepartment department) => _SoonChip(name: department.shortName),
+                      )
+                      .toList(),
+                ),
+              ),
             ],
-
-            const SizedBox(height: 22),
-            const _ActiveOrderCard(),
-            const SizedBox(height: 24),
-            Row(
-              children: <Widget>[
-                Text(
-                  'NEAR YOU',
-                  style: AppText.sectionLabel.copyWith(
-                    color: AppColors.inkMutedOnDark,
-                    fontSize: 10,
-                  ),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: onOpenCategories,
-                  behavior: HitTestBehavior.opaque,
-                  child: Text(
-                    'See all',
-                    style: AppText.caption.copyWith(fontSize: 10.5, color: AppColors.sky),
-                  ),
-                ),
-              ],
+            const SizedBox(height: Gaps.xxl),
+            SectionHeader(
+              title: 'Featured shops',
+              subtitle: 'Approved merchants in Nyeri',
+              actionLabel: 'Explore',
+              onAction: widget.onOpenCategories,
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
             ),
-            const SizedBox(height: 10),
-            NearYouRow(
-              onOpenMerchant: (MerchantSummary merchant, SupremeDepartment department) {
+            const SizedBox(height: Gaps.md),
+            _MerchantStrip(
+              future: _merchants,
+              onRetry: _reload,
+              onOpen: widget.onOpenCategories,
+              onOpenMerchant: (MerchantSummary merchant) {
+                final SupremeDepartment department = supremeDepartments.firstWhere(
+                  (SupremeDepartment d) => merchant.sellsIn(d.id),
+                  orElse: () => supremeDepartments.first,
+                );
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (BuildContext _) => StorefrontScreen(
@@ -230,6 +251,22 @@ class HomeTab extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: Gaps.xxl),
+            SectionHeader(
+              title: 'Available now',
+              subtitle: 'Live listings across the market',
+              actionLabel: 'Browse',
+              onAction: widget.onOpenCategories,
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            ),
+            const SizedBox(height: Gaps.md),
+            _ProductStrip(
+              future: _products,
+              onRetry: _reload,
+              onOpenProduct: _openProduct,
+              onOpenCategories: widget.onOpenCategories,
+              departmentFor: _departmentFor,
+            ),
           ],
         ),
       ),
@@ -237,87 +274,148 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({this.area, this.onPickArea});
+// ---------------------------------------------------------------------------
+// Header
+// ---------------------------------------------------------------------------
 
-  final String? area;
-  final VoidCallback? onPickArea;
+class _Header extends StatelessWidget {
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              onTap: onPickArea,
-              behavior: HitTestBehavior.opaque,
-              // 48 dp touch target; the visible pill stays compact.
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(11, 9, 9, 9),
-                  decoration: darkSurface(radius: 100),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(Icons.place_outlined, size: 14, color: AppColors.sky),
-                      const SizedBox(width: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 130),
-                        child: Text(
-                          area ?? 'Choose area',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.inkOnDark,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.expand_more,
-                        size: 14,
-                        color: AppColors.inkMutedOnDark,
-                      ),
-                    ],
+        const SupremeLogo(markSize: 32, onDark: false, showCompany: false),
+        const Spacer(),
+        _BellButton(onTap: () => _showNotifications(context)),
+      ],
+    );
+  }
+
+  void _showNotifications(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.hero)),
+      ),
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Gaps.xl, Gaps.lg, Gaps.xl, Gaps.xxl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: Gaps.xl),
+                Text('Notifications', style: AppText.serifTitle.copyWith(color: AppColors.navy)),
+                const SizedBox(height: Gaps.sm),
+                Text(
+                  'Order updates will appear here once ordering goes live. There is '
+                  'nothing to show yet — we will not fill this screen with invented '
+                  'messages.',
+                  style: AppText.body.copyWith(color: AppColors.charcoal),
+                ),
+                const SizedBox(height: Gaps.xl),
+              ],
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _BellButton extends StatelessWidget {
+  const _BellButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Notifications',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: const Icon(Icons.notifications_none_rounded, size: 20, color: AppColors.navy),
         ),
-        const SizedBox(width: 10),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: darkSurface(radius: 100),
-          child: Stack(
-            children: <Widget>[
-              const Center(
-                child: Icon(
-                  Icons.notifications_none_rounded,
-                  size: 19,
-                  color: AppColors.inkOnDark,
-                ),
-              ),
-              Positioned(
-                right: 9,
-                top: 9,
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: AppColors.gold,
-                    shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Greeting + search
+// ---------------------------------------------------------------------------
+
+class _Greeting extends StatelessWidget {
+  const _Greeting({
+    required this.greeting,
+    required this.firstName,
+    required this.area,
+    required this.onPickArea,
+  });
+
+  final String greeting;
+  final String? firstName;
+  final String? area;
+  final VoidCallback? onPickArea;
+
+  @override
+  Widget build(BuildContext context) {
+    final String name = (firstName ?? '').trim();
+    final String headline = name.isEmpty ? greeting : '$greeting, $name';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          headline,
+          style: AppText.serifDisplay.copyWith(fontSize: 26, color: AppColors.navy),
+        ),
+        const SizedBox(height: Gaps.sm),
+        InkWell(
+          onTap: onPickArea,
+          borderRadius: BorderRadius.circular(Corners.chip),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(Icons.place_outlined, size: 15, color: AppColors.goldInk),
+                const SizedBox(width: 5),
+                Text(
+                  (area == null || area!.isEmpty) ? 'Choose area' : 'Deliver to $area',
+                  style: AppText.caption.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.charcoal,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 2),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.slate),
+              ],
+            ),
           ),
         ),
       ],
@@ -325,234 +423,166 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// One bento cell. Live departments get their accent tint; later-phase
-/// departments stay monochrome with a "soon" badge so the grid never promises
-/// a service that is not running yet.
-class _BentoTile extends StatelessWidget {
-  const _BentoTile({
-    required this.department,
-    required this.height,
-    this.wide = false,
-    this.compact = false,
-    this.onTap,
+class _SearchField extends StatefulWidget {
+  const _SearchField({
+    required this.controller,
+    required this.onSubmit,
+    required this.onClear,
   });
 
-  final SupremeDepartment department;
-  final double height;
-  final bool wide;
-  final bool compact;
-  final VoidCallback? onTap;
+  final TextEditingController controller;
+  final ValueChanged<String> onSubmit;
+  final VoidCallback onClear;
 
-  // Explicit const tints so no runtime colour maths is needed.
-  static const Map<String, Color> _tint = <String, Color>{
-    'shopping': Color(0x333498DB),
-    'food': Color(0x33D4A017),
-    'fresh': Color(0x3327AE60),
-  };
-  static const Map<String, Color> _edge = <String, Color>{
-    'shopping': Color(0x5C3498DB),
-    'food': Color(0x5CD4A017),
-    'fresh': Color(0x5C27AE60),
-  };
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onChanged);
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool live = department.openForApplications;
-    final Color accent = live ? department.accent : AppColors.inkMutedOnDark;
-    final double chipSize = wide ? 42 : (compact ? 28 : 34);
+    final bool empty = widget.controller.text.isEmpty;
 
-    final Widget tile = Container(
-      height: height,
-      padding: EdgeInsets.all(compact ? 11 : 14),
+    return Container(
       decoration: BoxDecoration(
-        color: live ? null : AppColors.surface,
-        gradient: live
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[_tint[department.id] ?? AppColors.surface, AppColors.surface],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: live ? (_edge[department.id] ?? AppColors.hairlineDark) : AppColors.hairlineDark,
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(Corners.card),
+        border: Border.all(color: AppColors.line),
+        boxShadow: Shadows.resting,
+      ),
+      child: TextField(
+        controller: widget.controller,
+        textInputAction: TextInputAction.search,
+        onSubmitted: widget.onSubmit,
+        style: AppText.body.copyWith(fontSize: 13.5, color: AppColors.navy),
+        decoration: InputDecoration(
+          hintText: 'Search products and shops',
+          hintStyle: AppText.body.copyWith(fontSize: 13.5, color: AppColors.slate),
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.navy),
+          prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: 46),
+          suffixIcon: empty
+              ? null
+              : IconButton(
+                  onPressed: widget.onClear,
+                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.slate),
+                  tooltip: 'Clear search',
+                ),
         ),
       ),
-      child: wide
-          ? Row(
-              children: <Widget>[
-                _IconChip(icon: department.icon, accent: accent, size: chipSize, tinted: live),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        department.shortName,
-                        style: AppText.cardTitle.copyWith(
-                          fontSize: 15.5,
-                          color: AppColors.inkOnDark,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '12 stores open near you',
-                        style: AppText.caption.copyWith(
-                          fontSize: 10,
-                          color: AppColors.inkMutedOnDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.arrow_forward_rounded, size: 17, color: accent),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _IconChip(icon: department.icon, accent: accent, size: chipSize, tinted: live),
-                const Spacer(),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        department.shortName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.cardTitle.copyWith(
-                          fontSize: compact ? 11.5 : 12.5,
-                          color: AppColors.inkOnDark,
-                        ),
-                      ),
-                    ),
-                    if (!live)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceRaised,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        child: Text(
-                          'SOON',
-                          style: AppText.sectionLabel.copyWith(
-                            fontSize: 7,
-                            letterSpacing: 0.7,
-                            color: AppColors.inkMutedOnDark,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  live ? department.tagline : 'Coming in a later phase',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.caption.copyWith(
-                    fontSize: 8.8,
-                    color: AppColors.inkMutedOnDark,
-                  ),
-                ),
-              ],
-            ),
-    );
-
-    if (onTap == null) {
-      return tile;
-    }
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: tile,
     );
   }
 }
 
-class _IconChip extends StatelessWidget {
-  const _IconChip({
-    required this.icon,
-    required this.accent,
-    required this.size,
-    required this.tinted,
-  });
+// ---------------------------------------------------------------------------
+// Departments
+// ---------------------------------------------------------------------------
 
-  final IconData icon;
-  final Color accent;
-  final double size;
-  final bool tinted;
+class _DepartmentTile extends StatelessWidget {
+  const _DepartmentTile({required this.department, required this.onTap});
+
+  final SupremeDepartment department;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(size * 0.32),
-        border: Border.all(color: tinted ? AppColors.glassEdge : AppColors.hairlineDark),
+    return Semantics(
+      button: true,
+      label: '${department.shortName}, ${department.tagline}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Corners.card),
+        child: Container(
+          width: 132,
+          padding: const EdgeInsets.all(Gaps.md),
+          decoration: lightCard(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    department.accent.withValues(alpha: 0.14),
+                    AppColors.white,
+                  ),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(department.icon, size: 19, color: department.accent),
+              ),
+              const Spacer(),
+              Text(
+                department.shortName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.bodyTight.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                department.tagline,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.caption.copyWith(fontSize: 10, color: AppColors.slate),
+              ),
+            ],
+          ),
+        ),
       ),
-      child: Icon(icon, size: size * 0.52, color: accent),
     );
   }
 }
 
-class _ActiveOrderCard extends StatelessWidget {
-  const _ActiveOrderCard();
+class _SoonChip extends StatelessWidget {
+  const _SoonChip({required this.name});
+
+  final String name;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: Gaps.md, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.hairlineDark),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(Corners.chip),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
+          Text(
+            name,
+            style: AppText.caption.copyWith(fontSize: 11, color: AppColors.charcoal),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Order #SM-1042 · On the way',
-                  style: AppText.caption.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOnDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Nyeri Fresh Mart · rider Brian, 12 min',
-                  style: AppText.caption.copyWith(fontSize: 9.5, color: AppColors.inkMutedOnDark),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.goldSoft,
-              borderRadius: BorderRadius.circular(100),
-              border: Border.all(color: const Color(0x4DD4A017)),
-            ),
-            child: Text(
-              'Track',
-              style: AppText.caption.copyWith(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: AppColors.gold,
-              ),
-            ),
+          const SizedBox(width: 5),
+          Text(
+            'SOON',
+            style: AppText.overline.copyWith(fontSize: 8, color: AppColors.slate),
           ),
         ],
       ),
@@ -560,169 +590,261 @@ class _ActiveOrderCard extends StatelessWidget {
   }
 }
 
-/// "Near you" strip: approved merchants from the database.
-///
-/// Loads once, keeps its own loading/empty/error state, and shows nothing at
-/// all rather than a fake name if the catalogue is unreachable.
-class NearYouRow extends StatefulWidget {
-  const NearYouRow({super.key, required this.onOpenMerchant});
+// ---------------------------------------------------------------------------
+// Data strips
+// ---------------------------------------------------------------------------
 
-  final void Function(MerchantSummary merchant, SupremeDepartment department) onOpenMerchant;
+class _MerchantStrip extends StatelessWidget {
+  const _MerchantStrip({
+    required this.future,
+    required this.onRetry,
+    required this.onOpen,
+    required this.onOpenMerchant,
+  });
 
-  @override
-  State<NearYouRow> createState() => _NearYouRowState();
-}
-
-class _NearYouRowState extends State<NearYouRow> {
-  static const CatalogueRepository _repository = CatalogueRepository();
-  late final Future<List<MerchantSummary>> _future =
-      _repository.merchants(limit: 8);
+  final Future<List<MerchantSummary>> future;
+  final VoidCallback onRetry;
+  final VoidCallback? onOpen;
+  final ValueChanged<MerchantSummary> onOpenMerchant;
 
   @override
   Widget build(BuildContext context) {
-    // Height allows for a 130 % text setting, which the cards clamp to: a
-    // taller strip beats a RenderFlex overflow on the home screen.
-    return SizedBox(
-      height: 124,
-      child: FutureBuilder<List<MerchantSummary>>(
-        future: _future,
-        builder: (BuildContext context, AsyncSnapshot<List<MerchantSummary>> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return ListView(
+    return FutureBuilder<List<MerchantSummary>>(
+      future: future,
+      builder: (BuildContext context, AsyncSnapshot<List<MerchantSummary>> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return SizedBox(
+            height: 120,
+            child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+              itemCount: 2,
+              separatorBuilder: (_, __) => const SizedBox(width: Gaps.md),
+              itemBuilder: (_, __) => const MerchantCardSkeleton(),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                for (int i = 0; i < 3; i++)
-                  Container(
-                    width: 156,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
+                ErrorBanner(message: '${snapshot.error}'),
+                _RetryButton(onTap: onRetry),
               ],
-            );
-          }
+            ),
+          );
+        }
 
-          final List<MerchantSummary> merchants = snapshot.data ?? const <MerchantSummary>[];
-          if (snapshot.hasError || merchants.isEmpty) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.hairlineDark),
-              ),
-              child: Text(
-                snapshot.hasError
-                    ? 'Merchants could not load. Pull to refresh later.'
-                    : 'No approved merchants near you yet.',
-                style: AppText.caption.copyWith(fontSize: 10.5, color: AppColors.inkMutedOnDark),
-              ),
-            );
-          }
+        final List<MerchantSummary> merchants = snapshot.data ?? const <MerchantSummary>[];
+        if (merchants.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            child: _EmptyPanel(
+              icon: Icons.storefront_outlined,
+              title: 'No shops listed yet',
+              message: 'Approved merchants appear here as soon as they join.',
+              actionLabel: 'Explore the directory',
+              onAction: onOpen,
+            ),
+          );
+        }
 
-          return ListView.separated(
+        return SizedBox(
+          height: 120,
+          child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
             itemCount: merchants.length,
-            separatorBuilder: (BuildContext _, int _) => const SizedBox(width: 10),
+            separatorBuilder: (_, __) => const SizedBox(width: Gaps.md),
             itemBuilder: (BuildContext context, int index) {
               final MerchantSummary merchant = merchants[index];
-              final SupremeDepartment department = supremeDepartments.firstWhere(
-                (SupremeDepartment d) => merchant.sellsIn(d.id),
-                orElse: () => supremeDepartments.first,
-              );
-              return _MerchantCard(
+              return MerchantCard(
                 merchant: merchant,
-                department: department,
-                onTap: () => widget.onOpenMerchant(merchant, department),
+                onTap: () => onOpenMerchant(merchant),
               );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _MerchantCard extends StatelessWidget {
-  const _MerchantCard({
-    required this.merchant,
-    required this.department,
-    required this.onTap,
+class _ProductStrip extends StatelessWidget {
+  const _ProductStrip({
+    required this.future,
+    required this.onRetry,
+    required this.onOpenProduct,
+    required this.onOpenCategories,
+    required this.departmentFor,
   });
 
-  final MerchantSummary merchant;
-  final SupremeDepartment department;
+  final Future<List<CatalogueProduct>> future;
+  final VoidCallback onRetry;
+  final ValueChanged<CatalogueProduct> onOpenProduct;
+  final VoidCallback? onOpenCategories;
+  final (SupremeDepartment, bool) Function(CatalogueProduct) departmentFor;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<CatalogueProduct>>(
+      future: future,
+      builder: (BuildContext context, AsyncSnapshot<List<CatalogueProduct>> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return SizedBox(
+            height: 264,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+              itemCount: 2,
+              separatorBuilder: (_, __) => const SizedBox(width: Gaps.md),
+              itemBuilder: (_, __) => const SizedBox(
+                width: 150,
+                child: ProductCardSkeleton(tone: ProductTone.light),
+              ),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                ErrorBanner(message: '${snapshot.error}'),
+                _RetryButton(onTap: onRetry),
+              ],
+            ),
+          );
+        }
+
+        final List<CatalogueProduct> products = snapshot.data ?? const <CatalogueProduct>[];
+        if (products.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            child: _EmptyPanel(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Nothing listed yet',
+              message: 'Listings from approved shops show up here the moment they '
+                  'publish a product.',
+              actionLabel: 'Browse shops',
+              onAction: onOpenCategories,
+            ),
+          );
+        }
+
+        return SizedBox(
+          height: 264,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+            itemCount: products.length,
+            separatorBuilder: (_, __) => const SizedBox(width: Gaps.md),
+            itemBuilder: (BuildContext context, int index) {
+              final CatalogueProduct product = products[index];
+              final SupremeDepartment department = departmentFor(product).$1;
+              return SizedBox(
+                width: 150,
+                child: ProductCard(
+                  product: product,
+                  accent: department.accent,
+                  icon: department.icon,
+                  tone: ProductTone.light,
+                  onTap: () => onOpenProduct(product),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RetryButton extends StatelessWidget {
+  const _RetryButton({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      // The strip has a fixed height, so the labels are clamped to the size
-      // that height was measured against.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: Container(
-          width: 156,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.hairlineDark),
+    return TextButton.icon(
+      onPressed: onTap,
+      icon: const Icon(Icons.refresh_rounded, size: 16, color: AppColors.navy),
+      label: Text(
+        'Try again',
+        style: AppText.caption.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.navy,
+        ),
+      ),
+      style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+    );
+  }
+}
+
+class _EmptyPanel extends StatelessWidget {
+  const _EmptyPanel({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Gaps.lg),
+      decoration: lightCard(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, size: 22, color: AppColors.slate),
+          const SizedBox(height: Gaps.md),
+          Text(
+            title,
+            style: AppText.bodyTight.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(department.icon, size: 14, color: department.accent),
-                  ),
-                  const Spacer(),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 13,
-                    color: AppColors.inkMutedOnDark,
-                  ),
-                ],
+          const SizedBox(height: 4),
+          Text(message, style: AppText.mutedInk),
+          if (onAction != null) ...<Widget>[
+            const SizedBox(height: Gaps.sm),
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 40),
+                alignment: Alignment.centerLeft,
+                foregroundColor: AppColors.goldInk,
               ),
-              const SizedBox(height: 9),
-              Text(
-                merchant.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.cardTitle.copyWith(fontSize: 11.5, color: AppColors.inkOnDark),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                department.shortName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(fontSize: 9, color: department.accent),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                merchant.area,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Text(
+                actionLabel,
                 style: AppText.caption.copyWith(
-                  fontSize: 9.5,
-                  color: AppColors.inkMutedOnDark,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.goldInk,
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }

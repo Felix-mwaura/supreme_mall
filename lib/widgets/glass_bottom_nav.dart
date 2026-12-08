@@ -1,28 +1,29 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+import '../theme/design.dart';
 
 /// Tab order must match the shell's [IndexedStack] children.
 ///
 /// `cart` returns as the centre tab with the cart/checkout milestone — it needs
-/// the orders database, so it is deliberately absent for now.
+/// the orders database, so it is deliberately absent rather than shipped as a
+/// dead destination. `categories` is surfaced to customers as "Explore": it is
+/// the merchant directory, and "Explore" describes it better.
 enum NavTab { home, categories, orders, profile }
 
-/// Floating frosted-glass bottom navigation.
+/// Floating ivory-glass bottom navigation.
 ///
 /// The bar sits above the content (it is added with a [Stack], not as
-/// `Scaffold.bottomNavigationBar`) so the catalogue genuinely scrolls *behind*
-/// it — that is what makes the blur read as glass rather than as a painted
-/// panel. The selected tab scales up and lifts slightly, with a tinted pill
-/// fading in behind it.
+/// `Scaffold.bottomNavigationBar`) so pages genuinely scroll *behind* it — that
+/// is what makes the blur read as glass rather than as a painted panel.
 ///
-/// Performance: [BackdropFilter] is the most expensive element on screen for
-/// low-end Android GPUs. [enableBlur: false] keeps the exact same look with a
-/// flat translucent fill instead of a live blur — useful on weak devices or
-/// while scrolling a long catalogue.
+/// Performance: [BackdropFilter] is the most expensive thing on screen for
+/// low-end Android GPUs. [enableBlur: false] keeps the same look with a flat
+/// translucent fill instead of a live blur — the shell can turn it off on weak
+/// devices, and the colour is chosen so that both paths look intentional.
 class GlassBottomNav extends StatelessWidget {
   const GlassBottomNav({
     super.key,
@@ -40,68 +41,120 @@ class GlassBottomNav extends StatelessWidget {
   final bool enableBlur;
 
   static const List<_TabSpec> _tabs = <_TabSpec>[
-    _TabSpec(NavTab.home, 'Home', Icons.home_rounded),
-    _TabSpec(NavTab.categories, 'Categories', Icons.grid_view_rounded),
-    _TabSpec(NavTab.orders, 'Orders', Icons.receipt_long_rounded),
-    _TabSpec(NavTab.profile, 'Profile', Icons.person_rounded),
+    _TabSpec(NavTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
+    _TabSpec(NavTab.categories, 'Explore', Icons.grid_view_outlined, Icons.grid_view_rounded),
+    _TabSpec(NavTab.orders, 'Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
+    _TabSpec(NavTab.profile, 'Profile', Icons.person_outline_rounded, Icons.person_rounded),
   ];
 
   @override
   Widget build(BuildContext context) {
-    const BorderRadius radius = BorderRadius.all(Radius.circular(22));
-
     final Widget bar = Container(
-      height: 66,
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[AppColors.glassFill, AppColors.glassFillDeep],
-        ),
-        borderRadius: radius,
-        border: Border.all(color: AppColors.glassEdge),
+        color: const Color(0xF2FFFFFF),
+        borderRadius: BorderRadius.circular(Corners.bar),
+        border: Border.all(color: AppColors.line),
+        boxShadow: Shadows.floating,
       ),
       child: Row(
         children: _tabs.map((_TabSpec spec) {
-          final bool selected = spec.tab == currentTab;
+          final bool active = spec.tab == currentTab;
+          final int badge = badges[spec.tab] ?? 0;
+
           return Expanded(
-            child: _NavButton(
-              spec: spec,
-              selected: selected,
-              badgeCount: badges[spec.tab] ?? 0,
-              onTap: () {
-                if (spec.tab != currentTab) {
-                  HapticFeedback.lightImpact();
-                  onTabSelected(spec.tab);
-                }
-              },
+            child: Semantics(
+              selected: active,
+              button: true,
+              label: spec.label,
+              child: InkWell(
+                onTap: () => onTabSelected(spec.tab),
+                borderRadius: BorderRadius.circular(Corners.card),
+                child: AnimatedContainer(
+                  duration: Motion.base,
+                  curve: Motion.curve,
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.navySoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(Corners.tile),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          Icon(
+                            active ? spec.activeIcon : spec.icon,
+                            size: 21,
+                            color: active ? AppColors.navy : AppColors.slate,
+                          ),
+                          if (badge > 0)
+                            Positioned(
+                              right: -8,
+                              top: -5,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '$badge',
+                                  style: AppText.caption.copyWith(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        spec.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 9.5,
+                          height: 1.1,
+                          letterSpacing: 0.1,
+                          fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                          color: active ? AppColors.navy : AppColors.slate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           );
         }).toList(),
       ),
     );
 
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            borderRadius: radius,
-            boxShadow: <BoxShadow>[
-              BoxShadow(color: Color(0x66000000), blurRadius: 26, offset: Offset(0, 12)),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: enableBlur
-                ? BackdropFilter(
-                    filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                    child: bar,
-                  )
-                : bar,
-          ),
+    final EdgeInsets inset = EdgeInsets.fromLTRB(
+      Gaps.page,
+      0,
+      Gaps.page,
+      // Clears the home indicator on gesture-navigation devices.
+      MediaQuery.viewPaddingOf(context).bottom > 0 ? 14 : 18,
+    );
+
+    if (!enableBlur) {
+      return Padding(padding: inset, child: bar);
+    }
+
+    return Padding(
+      padding: inset,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Corners.bar),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: bar,
         ),
       ),
     );
@@ -109,111 +162,10 @@ class GlassBottomNav extends StatelessWidget {
 }
 
 class _TabSpec {
-  const _TabSpec(this.tab, this.label, this.icon);
+  const _TabSpec(this.tab, this.label, this.icon, this.activeIcon);
+
   final NavTab tab;
   final String label;
   final IconData icon;
-}
-
-class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.spec,
-    required this.selected,
-    required this.badgeCount,
-    required this.onTap,
-  });
-
-  final _TabSpec spec;
-  final bool selected;
-  final int badgeCount;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color ink = selected ? AppColors.inkOnDark : AppColors.inkMutedOnDark;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: spec.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Center(
-          // The "pop": the whole cell lifts and scales while the pill fades in.
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            offset: selected ? const Offset(0, -0.08) : Offset.zero,
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              scale: selected ? 1.06 : 1.0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: <Widget>[
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: selected ? AppColors.goldSoft : Colors.transparent,
-                          borderRadius: BorderRadius.circular(100),
-                          border: Border.all(
-                            color: selected ? const Color(0x4DD4A017) : Colors.transparent,
-                          ),
-                        ),
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          scale: selected ? 1.12 : 1.0,
-                          child: Icon(spec.icon, size: 20, color: selected ? AppColors.gold : ink),
-                        ),
-                      ),
-                      if (badgeCount > 0)
-                        Positioned(
-                          right: 4,
-                          top: -2,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            constraints: const BoxConstraints(minWidth: 16),
-                            decoration: BoxDecoration(
-                              color: AppColors.gold,
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              badgeCount > 9 ? '9+' : '$badgeCount',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
-                                height: 1.3,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    spec.label,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: 0.1,
-                      color: ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  final IconData activeIcon;
 }
