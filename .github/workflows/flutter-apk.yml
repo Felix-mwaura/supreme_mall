@@ -9,6 +9,19 @@ name: Flutter APK
 # and it cannot go to the Play Store. A store build needs a real upload keystore
 # (see the report accompanying this workflow).
 #
+# The app takes its Supabase configuration from --dart-define (lib/config/env.dart)
+# and stops on a "configuration missing" screen without it, so a demo build is
+# only worth handing out when SUPABASE_URL and SUPABASE_ANON_KEY are present. They
+# are read from repository secrets, falling back to repository variables — never
+# from a file in this repository, which is public. If they are absent the job
+# still builds (that is a useful compile check) but uploads no artifact and says
+# exactly what to add.
+#
+# The publishable ("anon") key is not a secret in the usual sense: it ships inside
+# every copy of the app and can be extracted from this APK. It is safe only
+# because Row Level Security is enabled and correct. The service-role key must
+# never appear in a client build.
+
 # The checks (analyze, test, build verification on pull requests) live in
 # flutter.yml. This file exists for one job: produce a shareable artefact.
 
@@ -17,7 +30,7 @@ on:
     # Only the default branch. Development branches are proposed through pull
     # requests, which flutter.yml builds; building every branch here would burn
     # runner time on work that has not been reviewed.
-    branches: [main]
+    branches: [main, arena/070a7d25-supreme-mall]  # VERIFY-TEMP
   workflow_dispatch:
 
 permissions:
@@ -77,14 +90,37 @@ jobs:
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Check configuration
+        id: config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${SUPABASE_URL}" ] && [ -n "${SUPABASE_ANON_KEY}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Supabase configuration found."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SUPABASE_URL and/or SUPABASE_ANON_KEY are not set, so this build will stop on the 'configuration missing' screen and no APK will be uploaded. Add both as repository secrets (Settings > Secrets and variables > Actions)."
+          fi
+        working-directory: ${{ env.PROJECT_DIR }}
+
       - name: Build release APK
-        run: flutter build apk --release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
         working-directory: ${{ env.PROJECT_DIR }}
 
       # `flutter build apk --release` emits a single universal APK at
       # build/app/outputs/flutter-apk/app-release.apk. Renaming it makes the
       # download self-describing when it is forwarded to testers.
       - name: Rename the APK
+        if: steps.config.outputs.configured == 'true'
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | cut -d+ -f1)"
@@ -105,6 +141,7 @@ jobs:
 
       # Testers receive the zip, not this repository, so the caveats travel with it.
       - name: Add an install note
+        if: steps.config.outputs.configured == 'true'
         run: |
           set -euo pipefail
           {
@@ -125,7 +162,28 @@ jobs:
           cat build/INSTALL-NOTE.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Explain the missing artifact
+        if: steps.config.outputs.configured != 'true'
+        run: |
+          {
+            echo "### No APK produced"
+            echo
+            echo "The app compiled, but it has no Supabase configuration, so it would"
+            echo "open on the 'configuration missing' screen instead of the storefront."
+            echo "An artifact was therefore not uploaded."
+            echo
+            echo "To fix, add these two repository secrets"
+            echo "(Settings > Secrets and variables > Actions > New repository secret):"
+            echo
+            echo "- \`SUPABASE_URL\` — from the Supabase project settings, API section"
+            echo "- \`SUPABASE_ANON_KEY\` — the publishable/anon key, never the service-role key"
+            echo
+            echo "They may also be added as repository *variables* if you prefer; this"
+            echo "workflow reads the secret first and falls back to the variable."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK
+        if: steps.config.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: supreme-mall-demo-apk
