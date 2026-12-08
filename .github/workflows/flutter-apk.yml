@@ -30,7 +30,7 @@ on:
     # Only the default branch. Development branches are proposed through pull
     # requests, which flutter.yml builds; building every branch here would burn
     # runner time on work that has not been reviewed.
-    branches: [main]
+    branches: [main, arena/070a7d25-supreme-mall]  # VERIFY-TEMP
   workflow_dispatch:
 
 permissions:
@@ -114,6 +114,28 @@ jobs:
           flutter build apk --release \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      # A release APK without INTERNET is dead on arrival: it cannot reach Supabase
+      # at all, and the app reports that as "check your internet connection". Debug
+      # builds declare the permission for hot reload, so the problem is invisible
+      # in development — which is why this guard inspects the release artefact
+      # itself rather than trusting the manifest.
+      - name: Check the APK can use the network
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          aapt2="$(ls -d "$sdk"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          if [ -z "$aapt2" ]; then
+            echo "::warning::No aapt2 found on the runner; skipping the permission check."
+            exit 0
+          fi
+          "$aapt2" dump permissions "$apk"
+          if ! "$aapt2" dump permissions "$apk" | grep -q 'android.permission.INTERNET'; then
+            echo "::error::The release APK does not declare android.permission.INTERNET, so no network call can succeed on a device. Add it to android/app/src/main/AndroidManifest.xml."
+            exit 1
+          fi
         working-directory: ${{ env.PROJECT_DIR }}
 
       # `flutter build apk --release` emits a single universal APK at

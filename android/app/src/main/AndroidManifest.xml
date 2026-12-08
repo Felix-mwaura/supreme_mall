@@ -1,6 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- REQUIRED. Flutter's scaffolding declares INTERNET only in the debug and
+         profile manifests (to serve hot reload), so a *release* build cannot make
+         a single network call without this line: every Supabase request fails as a
+         SocketException, which the app faithfully reports as "Check your internet
+         connection". Debug builds work, which is exactly why this went unnoticed.
+         The build job in .github/workflows/flutter-apk.yml now fails if the
+         release APK is packaged without this permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="supreme_mall"
+        android:label="Supreme Mall"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
