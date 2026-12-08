@@ -34,7 +34,13 @@ void main() {
 
     // The home feed is a lazy ListView now, so anything below the fold of the
     // 800x600 test surface has to be scrolled into view before it exists.
-    await tester.scrollUntilVisible(find.text('SOON').first, 150);
+    await tester.scrollUntilVisible(
+      find.text('SOON').first,
+      150,
+      // Several scrollables exist (the feed plus the horizontal strips), so the
+      // feed has to be named explicitly.
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('SOON'), findsWidgets);
   });
 
