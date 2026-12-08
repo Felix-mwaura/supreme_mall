@@ -52,6 +52,10 @@ void main() {
     await tapTab(tester, 'Orders');
     expect(currentTab(tester), NavTab.orders);
     expect(find.text('Track deliveries and reorder in two taps.'), findsOneWidget);
+    // No orders table exists, so the tab says so instead of showing invented
+    // deliveries — a fake "on the way" is a lie about someone's money.
+    expect(find.text('No orders yet'), findsOneWidget);
+    expect(find.textContaining('SM-'), findsNothing);
 
     await tapTab(tester, 'Profile');
     expect(currentTab(tester), NavTab.profile);

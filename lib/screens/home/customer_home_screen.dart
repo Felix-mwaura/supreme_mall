@@ -136,7 +136,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     key: ValueKey<String>('explore:$_exploreQuery'),
                     initialQuery: _exploreQuery,
                   ),
-                  const OrdersTab(),
+                  OrdersTab(onBrowse: () => _select(NavTab.categories)),
                   ProfileTab(profile: widget.profile, onSignOut: widget.onSignOut),
                 ],
               ),
