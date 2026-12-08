@@ -173,9 +173,13 @@ jobs:
           gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/body.md" || true
           cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
 
-      # Installable on a phone, straight from the run page — useful for the
-      # owner to eyeball a change without a local Flutter install.
+      # On branches, the installable APK is useful for reviewing a change before
+      # it merges. On main, flutter-apk.yml owns the distributable artefact
+      # (a release build named supreme-mall-demo-apk), so uploading a second,
+      # differently named APK here would only confuse whoever is forwarding
+      # builds to testers.
       - name: Upload debug APK
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: supreme-mall-debug-apk
