@@ -36,6 +36,9 @@ class CustomerHomeScreen extends StatefulWidget {
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   NavTab _tab = NavTab.home;
 
+  /// Query typed on Home, handed to the Explore tab, which owns the real search.
+  String _exploreQuery = '';
+
   /// Chosen delivery area; starts from the saved profile and is written back on
   /// every change so it survives a reinstall.
   String? _area;
@@ -88,6 +91,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  /// Home's search field is a doorway with memory: the typed text travels to
+  /// Explore so the customer never has to type it twice.
+  void _search(String query) {
+    setState(() {
+      _exploreQuery = query;
+      _tab = NavTab.categories;
+    });
+  }
+
   void _select(NavTab tab) {
     if (tab == _tab) {
       return;
@@ -97,11 +109,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Light status-bar icons: the dashboard is dark at the top on every tab.
+    // Home is ivory; the other tabs are still the dark bento screens until
+    // their own milestone, so the status-bar icons have to follow the tab.
+    final bool lightTop = _tab == NavTab.home;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: lightTop ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: AppColors.ivory,
         body: Stack(
           children: <Widget>[
             Positioned.fill(
@@ -114,8 +128,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     onPickArea: _pickArea,
                     onOpenDepartment: _openDepartment,
                     onOpenCategories: () => _select(NavTab.categories),
+                    onSearch: _search,
                   ),
-                  const CategoriesTab(),
+                  // Keyed by the query so a search typed on Home is applied when
+                  // the tab changes, without the tab owning shell state.
+                  CategoriesTab(
+                    key: ValueKey<String>('explore:$_exploreQuery'),
+                    initialQuery: _exploreQuery,
+                  ),
                   const OrdersTab(),
                   ProfileTab(profile: widget.profile, onSignOut: widget.onSignOut),
                 ],

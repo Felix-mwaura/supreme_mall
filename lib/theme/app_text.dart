@@ -71,6 +71,46 @@ class AppText {
     letterSpacing: 0.4,
   );
 
+  // --- Editorial serif (A + C direction) ---------------------------------
+  // `serif` resolves to the platform serif (Noto Serif on Android), so the
+  // display face costs no asset, no download and no extra dependency. It is
+  // used only for greetings, section titles and hero copy; body text stays
+  // sans, which keeps long labels legible on a phone.
+
+  /// Greeting on the home screen and the hero headline on promo cards.
+  static const TextStyle serifDisplay = TextStyle(
+    fontFamily: 'serif',
+    fontSize: 27,
+    fontWeight: FontWeight.w600,
+    height: 1.18,
+    letterSpacing: -0.2,
+  );
+
+  /// Section titles ("Departments", "Featured shops").
+  static const TextStyle serifTitle = TextStyle(
+    fontFamily: 'serif',
+    fontSize: 21,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: -0.1,
+  );
+
+  /// Small letterspaced capitals used above a title ("NYERI", "SOON").
+  static const TextStyle overline = TextStyle(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.7,
+    height: 1.1,
+  );
+
+  /// Prices. The one place weight beats subtlety: the number is the message.
+  static const TextStyle price = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.2,
+    height: 1.15,
+  );
+
   /// Muted ink used for explanatory copy on light surfaces.
   static const TextStyle mutedInk = TextStyle(
     fontSize: 12.5,

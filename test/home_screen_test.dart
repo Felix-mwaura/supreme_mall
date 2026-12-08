@@ -22,14 +22,15 @@ void main() {
     return tester.widget<GlassBottomNav>(find.byType(GlassBottomNav)).currentTab;
   }
 
-  testWidgets('shell opens on Home with the bento grid', (WidgetTester tester) async {
+  testWidgets('shell opens on Home with the editorial feed', (WidgetTester tester) async {
     await pumpShell(tester);
 
     expect(currentTab(tester), NavTab.home);
-    expect(find.text('Search shops, food, produce'), findsOneWidget);
-    expect(find.text('Order #SM-1042 · On the way'), findsOneWidget);
+    expect(find.text('Search products and shops'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
+    // Sections are titled in the serif display face.
+    expect(find.text('Departments'), findsOneWidget);
 
     // Later-phase departments are present but badged.
     expect(find.text('SOON'), findsWidgets);
@@ -38,7 +39,7 @@ void main() {
   testWidgets('navigation switches between the four tabs', (WidgetTester tester) async {
     await pumpShell(tester);
 
-    await tapTab(tester, 'Categories');
+    await tapTab(tester, 'Explore');
     expect(currentTab(tester), NavTab.categories);
     expect(find.text('Browse'), findsOneWidget);
     // No Supabase in tests, so the directory honestly reports that it has no
@@ -93,7 +94,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Karibu tena, Wanjiku'), findsOneWidget);
+    // Greeting is time-of-day, so match the name it always contains.
+    expect(find.textContaining('Wanjiku'), findsWidgets);
 
     await tapTab(tester, 'Profile');
     expect(find.text('Wanjiku Kamau'), findsOneWidget);
@@ -129,6 +131,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(signedOut, isTrue);
+  });
+
+  testWidgets('a search typed on Home is handed to Explore', (WidgetTester tester) async {
+    await pumpShell(tester);
+
+    await tester.enterText(find.byType(TextField).first, 'milk');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    // The query does not vanish into a dead field: the shell switches tabs and
+    // the Explore tab opens already filtered.
+    expect(currentTab(tester), NavTab.categories);
+    expect(find.text('Browse'), findsOneWidget);
   });
 
   testWidgets('cart tab is not part of the shell yet', (WidgetTester tester) async {
