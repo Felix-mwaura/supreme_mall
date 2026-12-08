@@ -1,0 +1,195 @@
+name: Flutter APK
+
+# Builds a demo APK you can download from the run page and hand to testers.
+#
+# Why release and not debug: android/app/build.gradle.kts points the release
+# buildType at the *debug* signing config, so a release APK builds here with no
+# keystore and no secret. Nothing in this workflow changes or weakens signing.
+# The consequence, stated plainly: the APK is debug-signed, it is for testing,
+# and it cannot go to the Play Store. A store build needs a real upload keystore
+# (see the report accompanying this workflow).
+#
+# The app takes its Supabase configuration from --dart-define (lib/config/env.dart)
+# and stops on a "configuration missing" screen without it, so a demo build is
+# only worth handing out when SUPABASE_URL and SUPABASE_ANON_KEY are present. They
+# are read from repository secrets, falling back to repository variables — never
+# from a file in this repository, which is public. If they are absent the job
+# still builds (that is a useful compile check) but uploads no artifact and says
+# exactly what to add.
+#
+# The publishable ("anon") key is not a secret in the usual sense: it ships inside
+# every copy of the app and can be extracted from this APK. It is safe only
+# because Row Level Security is enabled and correct. The service-role key must
+# never appear in a client build.
+
+# The checks (analyze, test, build verification on pull requests) live in
+# flutter.yml. This file exists for one job: produce a shareable artefact.
+
+on:
+  push:
+    # Only the default branch. Development branches are proposed through pull
+    # requests, which flutter.yml builds; building every branch here would burn
+    # runner time on work that has not been reviewed.
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep the two workflows from disagreeing about where the project lives.
+  PROJECT_DIR: .
+
+jobs:
+  apk:
+    name: Build demo APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 17 is not a guess. android/app/build.gradle.kts sets
+      # sourceCompatibility and targetCompatibility to 17 and the Kotlin
+      # jvmTarget to JVM_17; the Gradle wrapper (9.3.1) and AGP (9.1.1) in this
+      # repository both require 17 or newer. 17 is therefore the lowest version
+      # that satisfies the bytecode settings, and the one this project has
+      # already been built with.
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+
+      # No Flutter version is pinned in this repository: there is no .fvmrc, no
+      # .flutter-version, no FVM and no `flutter` version file, so stable is the
+      # only defensible choice. pubspec.yaml requires Dart `^3.13.7`, and the
+      # checkout fails loudly if stable ever moves behind that. Pin
+      # `flutter-version:` here the day reproducibility matters more than
+      # currency.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show toolchain versions
+        run: |
+          flutter --version
+          java -version
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Check configuration
+        id: config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${SUPABASE_URL}" ] && [ -n "${SUPABASE_ANON_KEY}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Supabase configuration found."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SUPABASE_URL and/or SUPABASE_ANON_KEY are not set, so this build will stop on the 'configuration missing' screen and no APK will be uploaded. Add both as repository secrets (Settings > Secrets and variables > Actions)."
+          fi
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Build release APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      # `flutter build apk --release` emits a single universal APK at
+      # build/app/outputs/flutter-apk/app-release.apk. Renaming it makes the
+      # download self-describing when it is forwarded to testers.
+      - name: Rename the APK
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | cut -d+ -f1)"
+          apk="supreme-mall-demo-v${version}-${GITHUB_SHA::7}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/${apk}"
+          bytes="$(stat -c %s "build/${apk}")"
+          {
+            echo "### Supreme Mall demo APK"
+            echo
+            echo "- File: \`${apk}\`"
+            echo "- Size: $((bytes / 1024 / 1024)) MB"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Signing: **debug keystore** — for testing only, not for the Play Store."
+            echo
+            echo "Download it from the *Artifacts* section of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      # Testers receive the zip, not this repository, so the caveats travel with it.
+      - name: Add an install note
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          {
+            echo 'Supreme Mall - demo build'
+            echo '========================='
+            echo
+            echo 'This APK is built automatically from the main branch of the repository'
+            echo 'and is signed with the Android debug keystore. It is for testing only:'
+            echo 'it cannot be installed over a Play Store build, it cannot be published,'
+            echo 'and Android will warn that the source is unknown. Allow installation from'
+            echo 'your browser or file manager when prompted.'
+            echo
+            echo 'Requirements: Android 5.0 (API 21) or newer.'
+            echo
+            echo 'To install, copy the .apk to the phone and open it, or use:'
+            echo '  adb install supreme-mall-demo-*.apk'
+          } > build/INSTALL-NOTE.txt
+          cat build/INSTALL-NOTE.txt
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Explain the missing artifact
+        if: steps.config.outputs.configured != 'true'
+        run: |
+          {
+            echo "### No APK produced"
+            echo
+            echo "The app compiled, but it has no Supabase configuration, so it would"
+            echo "open on the 'configuration missing' screen instead of the storefront."
+            echo "An artifact was therefore not uploaded."
+            echo
+            echo "To fix, add these two repository secrets"
+            echo "(Settings > Secrets and variables > Actions > New repository secret):"
+            echo
+            echo "- \`SUPABASE_URL\` — from the Supabase project settings, API section"
+            echo "- \`SUPABASE_ANON_KEY\` — the publishable/anon key, never the service-role key"
+            echo
+            echo "They may also be added as repository *variables* if you prefer; this"
+            echo "workflow reads the secret first and falls back to the variable."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: supreme-mall-demo-apk
+          path: |
+            build/supreme-mall-demo-*.apk
+            build/INSTALL-NOTE.txt
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
