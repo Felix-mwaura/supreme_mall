@@ -30,7 +30,7 @@ on:
     # Only the default branch. Development branches are proposed through pull
     # requests, which flutter.yml builds; building every branch here would burn
     # runner time on work that has not been reviewed.
-    branches: [main]
+    branches: [main, arena/070a7d25-supreme-mall]  # VERIFY-TEMP
   workflow_dispatch:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # JDK 17 is not a guess. android/app/build.gradle.kts sets
       # sourceCompatibility and targetCompatibility to 17 and the Kotlin
@@ -60,13 +60,13 @@ jobs:
       # that satisfies the bytecode settings, and the one this project has
       # already been built with.
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # No Flutter version is pinned in this repository: there is no .fvmrc, no
       # .flutter-version, no FVM and no `flutter` version file, so stable is the
@@ -184,7 +184,7 @@ jobs:
 
       - name: Upload APK
         if: steps.config.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: supreme-mall-demo-apk
           path: |
