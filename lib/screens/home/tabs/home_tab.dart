@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:supreme_mall/models/catalogue.dart';
 import 'package:supreme_mall/models/department.dart';
+import 'package:supreme_mall/models/order.dart';
 import 'package:supreme_mall/repositories/catalogue_repository.dart';
+import 'package:supreme_mall/repositories/order_repository.dart';
 import 'package:supreme_mall/services/cart_service.dart';
 import 'package:supreme_mall/screens/catalogue/product_detail_screen.dart';
 import 'package:supreme_mall/screens/catalogue/storefront_screen.dart';
@@ -35,6 +37,7 @@ class HomeTab extends StatefulWidget {
     this.onOpenDepartment,
     this.onSearch,
     this.onOpenCart,
+    this.onOpenOrders,
   });
 
   final VoidCallback? onOpenCategories;
@@ -48,16 +51,21 @@ class HomeTab extends StatefulWidget {
   /// offer a button that cannot go anywhere.
   final VoidCallback? onOpenCart;
 
+  /// Jumps to the Orders tab from the live-order strip.
+  final VoidCallback? onOpenOrders;
+
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
 
 class _HomeTabState extends State<HomeTab> {
   static const CatalogueRepository _repository = CatalogueRepository();
+  static const OrderRepository _orders = OrderRepository();
 
   final TextEditingController _search = TextEditingController();
   late Future<List<MerchantSummary>> _merchants;
   late Future<List<CatalogueProduct>> _products;
+  late Future<PlacedOrder?> _latestOrder;
 
   @override
   void initState() {
@@ -74,6 +82,18 @@ class _HomeTabState extends State<HomeTab> {
   void _load() {
     _merchants = _repository.merchants(limit: 60);
     _products = _repository.products(limit: 8);
+    _latestOrder = _loadLatestOrder();
+  }
+
+  /// The newest real order, or null. A strip that cannot read orders disappears
+  /// rather than turning the whole feed into an error.
+  Future<PlacedOrder?> _loadLatestOrder() async {
+    try {
+      final List<PlacedOrder> orders = await _orders.history(limit: 1);
+      return orders.isEmpty ? null : orders.first;
+    } on OrderFailure {
+      return null;
+    }
   }
 
   void _reload() => setState(_load);
@@ -201,7 +221,7 @@ class _HomeTabState extends State<HomeTab> {
               backgroundColor: AppColors.deepNavy,
               onRefresh: () async {
                 _reload();
-                await Future.wait(<Future<void>>[_merchants, _products]);
+                await Future.wait(<Future<void>>[_merchants, _products, _latestOrder]);
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -293,6 +313,10 @@ class _HomeTabState extends State<HomeTab> {
                       departments: soon,
                       onOpen: _openDepartment,
                     ),
+                  ),
+                  _LatestOrderStrip(
+                    future: _latestOrder,
+                    onOpenOrders: widget.onOpenOrders,
                   ),
                   if (snapshot.hasError) ...<Widget>[
                     const SizedBox(height: Gaps.lg),
@@ -867,6 +891,105 @@ class _LaterServices extends StatelessWidget {
           );
         }).toList(),
       ),
+    );
+  }
+}
+
+/// The newest real order, when there is one.
+///
+/// The reference shows "#SM-1042 · rider Brian · 12 min". There is no riders
+/// table, so the strip carries only what the database has: the order reference,
+/// the shop, and the merchant-set status. With no order it renders nothing.
+class _LatestOrderStrip extends StatelessWidget {
+  const _LatestOrderStrip({required this.future, required this.onOpenOrders});
+
+  final Future<PlacedOrder?> future;
+  final VoidCallback? onOpenOrders;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PlacedOrder?>(
+      future: future,
+      builder: (BuildContext context, AsyncSnapshot<PlacedOrder?> snapshot) {
+        final PlacedOrder? order = snapshot.data;
+        if (order == null) {
+          return const SizedBox.shrink();
+        }
+
+        final bool closed = order.status.isCancelled || order.status.isComplete;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.xl, Gaps.lg, 0),
+          child: Container(
+            padding: const EdgeInsets.all(Gaps.md),
+            decoration: glassSurface(radius: Corners.card, selected: true),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    closed ? Icons.receipt_long_rounded : Icons.local_shipping_outlined,
+                    size: 18,
+                    color: AppColors.gold,
+                  ),
+                ),
+                const SizedBox(width: Gaps.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        'Order #${order.reference}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                      Text(
+                        '${order.businessName} · ${order.status.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyTight.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                          color: AppColors.inkOnDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onOpenOrders != null)
+                  TextButton(
+                    onPressed: onOpenOrders,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: Gaps.sm),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: AppColors.gold,
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Text(closed ? 'View' : 'Track'),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

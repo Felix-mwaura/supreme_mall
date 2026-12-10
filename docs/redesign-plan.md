@@ -10,29 +10,22 @@ tracked at the bottom under **Status**.
 
 ## Status (PR #13)
 
-- [x] **Step 1 — tokens and shared widgets.** `cardPrice`, `sectionHeading`,
-      `Corners.photoTop`; `StatusBadge`, `PriceBlock`, `SkeletonBox`,
-      `SupremeSearchField` in their own files. `SupremeSearchField` gained a
-      real clear button that re-fires filtering. No visual change.
-- [x] **Step 2 — navigation shell.** The selected tab is a solid gold pill with
-      navy ink and the counter flips to navy-on-gold, as in the reference.
-- [x] **Step 3 — Home (first half).** Deliver-to header (real area, real cart
-      count, notifications), brand hero panel, gold-bar section headers in
-      Title Case, greeting reduced to one line.
-- [x] **Step 5 — product cards and detail.** Photo-first in all four variants
-      plus the matching skeleton; product page price follows the card and its
-      stale "checkout is not open" copy is replaced with the real
-      pay-on-delivery rule.
-- [ ] Step 3 (second half) — Shopping/Food side-by-side, Fresh full width.
-- [ ] Step 4 — Browse filters, grouping, coming-later block.
-- [ ] Step 6 — welcome and sign-up alignment.
-- [ ] Step 7 — merchant side (styling only until the dashboard exists).
+- [x] **Step 1 — tokens and shared widgets.**
+- [x] **Step 2 — navigation shell** (solid gold pill, navy ink, counter flip).
+- [x] **Step 3 — Home**: deliver-to header, hero panel, bento services, gold-bar
+      headers, live-order strip that only appears for a real order.
+- [x] **Step 4 — Browse**: accent section headers, real counts, coming-later.
+- [x] **Step 5 — product cards and detail**: photo-first in all four variants,
+      matching skeleton, product page price and pay-on-delivery copy.
+- [x] **Step 6 — welcome and sign-up**: already matched the reference; reviewed,
+      no changes needed.
+- [ ] **Step 7 — merchant side**: left for its own milestone (product CRUD,
+      photo uploads, order-status buttons).
 
 Decisions taken from your answers: ivory price with the gold `+` and gold CTA;
 no `cached_network_image` (Flutter's in-memory cache is enough for now);
-`SectionHeader` kept, `PromoCarousel` still to be removed.
-
----
+`SectionHeader` kept, `PromoCarousel` deleted.
+See `docs/milestone-7-redesign-report.md` for the milestone write-up.
 
 ## 1. What the app is today
 
