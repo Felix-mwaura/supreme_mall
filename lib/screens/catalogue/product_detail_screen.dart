@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 import '../../models/catalogue.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
+import '../../theme/design.dart';
 import '../../utils/money.dart';
 import '../../widgets/catalogue_image.dart';
-import '../../widgets/dark_surface.dart';
 
 /// Product page: photo, name, merchant, price, availability, description.
 ///
@@ -36,12 +36,15 @@ class ProductDetailScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        body: SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 28),
-            children: <Widget>[
+        backgroundColor: AppColors.midnight,
+        bottomNavigationBar: _PriceBar(product: product, accent: accent),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: midnightBackground),
+          child: SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+              children: <Widget>[
               Stack(
                 children: <Widget>[
                   Padding(
@@ -184,7 +187,7 @@ class ProductDetailScreen extends StatelessWidget {
                     const SizedBox(height: 22),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: darkSurface(radius: 18),
+                      decoration: glassSurface(radius: 18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -213,7 +216,7 @@ class ProductDetailScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: darkSurface(radius: 18),
+                      decoration: glassSurface(radius: 18),
                       child: Column(
                         children: <Widget>[
                           _MetaRow(label: 'Sold by', value: product.businessName),
@@ -243,6 +246,84 @@ class ProductDetailScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pinned price bar.
+///
+/// It carries the price — the one thing a customer scrolls back up for — and an
+/// honest line about ordering. There is no quantity stepper or "Add to cart"
+/// here because there is no cart yet; a dead button would be worse than none.
+class _PriceBar extends StatelessWidget {
+  const _PriceBar({required this.product, required this.accent});
+
+  final CatalogueProduct product;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool soldOut = !product.inStock;
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[AppColors.glassFill, AppColors.glassFillDeep],
+        ),
+        border: Border(top: BorderSide(color: AppColors.glassBorder)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      ksh(product.price.round()),
+                      style: AppText.price.copyWith(
+                        fontSize: 20,
+                        color: soldOut ? AppColors.mutedText : AppColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      soldOut ? 'Out of stock' : 'Ordering opens soon',
+                      style: AppText.caption.copyWith(
+                        fontSize: 10,
+                        color: soldOut ? AppColors.mutedText : AppColors.inkMutedOnDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: accent.withValues(alpha: 0.32)),
+                ),
+                child: Text(
+                  product.categoryName.isEmpty ? 'Listed' : product.categoryName,
+                  style: AppText.sectionLabel.copyWith(
+                    fontSize: 8.5,
+                    letterSpacing: 0.8,
+                    color: accent,
+                  ),
                 ),
               ),
             ],

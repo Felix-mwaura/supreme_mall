@@ -26,11 +26,11 @@ void main() {
     await pumpShell(tester);
 
     expect(currentTab(tester), NavTab.home);
-    expect(find.text('Search products and shops'), findsOneWidget);
+    expect(find.text('Search shops, food, produce'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
-    // Sections are titled in the serif display face.
-    expect(find.text('Departments'), findsOneWidget);
+    // Departments are presented as the services they are.
+    expect(find.text('Services'), findsOneWidget);
 
     // The home feed is a lazy ListView now, so anything below the fold of the
     // 800x600 test surface does not exist until it is scrolled into existence.
@@ -42,7 +42,7 @@ void main() {
   testWidgets('navigation switches between the four tabs', (WidgetTester tester) async {
     await pumpShell(tester);
 
-    await tapTab(tester, 'Explore');
+    await tapTab(tester, 'Categories');
     expect(currentTab(tester), NavTab.categories);
     expect(find.text('Browse'), findsOneWidget);
     // No Supabase in tests, so the directory honestly reports that it has no
@@ -140,7 +140,7 @@ void main() {
     expect(signedOut, isTrue);
   });
 
-  testWidgets('a search typed on Home is handed to Explore', (WidgetTester tester) async {
+  testWidgets('a search typed on Home is handed to Categories', (WidgetTester tester) async {
     await pumpShell(tester);
 
     await tester.enterText(find.byType(TextField).first, 'milk');
@@ -148,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The query does not vanish into a dead field: the shell switches tabs and
-    // the Explore tab opens already filtered.
+    // the Categories tab opens already filtered.
     expect(currentTab(tester), NavTab.categories);
     expect(find.text('Browse'), findsOneWidget);
   });

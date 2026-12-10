@@ -6,8 +6,8 @@ import '../../../theme/design.dart';
 
 /// Orders tab.
 ///
-/// There is no orders table yet, so this screen shows the truth: nothing. The
-/// previous version displayed three invented orders ("SM-1042 · On the way",
+/// There is no orders table yet, so this screen shows the truth: nothing. An
+/// earlier version displayed three invented orders ("SM-1042 · On the way",
 /// "Nyeri Fresh Mart", KSh 1,240) so the navigation build had something to look
 /// at. They were indistinguishable from real records to anyone holding the
 /// phone, which is the one thing a marketplace must never do — a customer who
@@ -20,7 +20,7 @@ import '../../../theme/design.dart';
 class OrdersTab extends StatelessWidget {
   const OrdersTab({super.key, this.onBrowse});
 
-  /// Switches the shell to Explore, so the empty state has somewhere to go.
+  /// Switches the shell to Categories, so the empty state has somewhere to go.
   final VoidCallback? onBrowse;
 
   @override
@@ -28,59 +28,64 @@ class OrdersTab extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.md, Gaps.page, Gaps.navClearance),
+        padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.sm, Gaps.page, Gaps.navClearance),
         children: <Widget>[
           Text(
             'Orders',
-            style: AppText.serifDisplay.copyWith(fontSize: 26, color: AppColors.navy),
+            style: AppText.screenTitle.copyWith(fontSize: 24, color: AppColors.inkOnDark),
           ),
           const SizedBox(height: Gaps.xs),
           Text(
             'Track deliveries and reorder in two taps.',
-            style: AppText.caption.copyWith(fontSize: 12, color: AppColors.slate),
+            style: AppText.caption.copyWith(fontSize: 12, color: AppColors.mutedText),
           ),
           const SizedBox(height: Gaps.xxl),
           Container(
             padding: const EdgeInsets.all(Gaps.xl),
-            decoration: lightCard(),
+            decoration: glassSurface(radius: Glass.largeRadius),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 46,
+                  height: 46,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.navySoft,
-                    borderRadius: BorderRadius.circular(13),
+                    color: AppColors.ambientGold,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.28)),
                   ),
                   child: const Icon(
                     Icons.receipt_long_outlined,
                     size: 21,
-                    color: AppColors.navy,
+                    color: AppColors.gold,
                   ),
                 ),
                 const SizedBox(height: Gaps.lg),
                 Text(
                   'No orders yet',
-                  style: AppText.serifTitle.copyWith(fontSize: 19, color: AppColors.navy),
+                  style: AppText.cardTitle.copyWith(fontSize: 18, color: AppColors.inkOnDark),
                 ),
                 const SizedBox(height: Gaps.sm),
                 Text(
                   'Ordering opens with the cart and checkout milestone. When it does, '
-                  'live deliveries and past receipts will be listed here — pulled from '
-                  'the orders table, not simulated.',
-                  style: AppText.body.copyWith(fontSize: 12.5, color: AppColors.charcoal),
+                  'live deliveries and past receipts will be listed here — read from '
+                  'your own records, not simulated.',
+                  style: AppText.body.copyWith(
+                    fontSize: 12.5,
+                    height: 1.55,
+                    color: AppColors.mutedText,
+                  ),
                 ),
                 if (onBrowse != null) ...<Widget>[
-                  const SizedBox(height: Gaps.lg),
+                  const SizedBox(height: Gaps.xl),
                   _BrowseButton(onTap: onBrowse!),
                 ],
               ],
             ),
           ),
           const SizedBox(height: Gaps.xl),
-          _StatusPreview(),
+          const _StatusPreview(),
         ],
       ),
     );
@@ -90,6 +95,8 @@ class OrdersTab extends StatelessWidget {
 /// Shows the delivery ladder the roadmap defines, without pretending an order
 /// is on it. It is labelled as a preview so it cannot be mistaken for progress.
 class _StatusPreview extends StatelessWidget {
+  const _StatusPreview();
+
   static const List<String> _steps = <String>[
     'Received',
     'Preparing',
@@ -101,13 +108,17 @@ class _StatusPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(Gaps.lg),
-      decoration: lightCard(),
+      decoration: glassSurface(radius: Glass.cardRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             'HOW TRACKING WILL WORK',
-            style: AppText.overline.copyWith(fontSize: 9, color: AppColors.slate),
+            style: AppText.overline.copyWith(
+              fontSize: 9,
+              letterSpacing: 1,
+              color: AppColors.inkMutedOnDark,
+            ),
           ),
           const SizedBox(height: Gaps.md),
           Row(
@@ -121,8 +132,8 @@ class _StatusPreview extends StatelessWidget {
                         height: 9,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.line,
-                          border: Border.all(color: AppColors.slate.withValues(alpha: 0.4)),
+                          color: Colors.transparent,
+                          border: Border.all(color: AppColors.inkMutedOnDark, width: 1.2),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -130,7 +141,10 @@ class _StatusPreview extends StatelessWidget {
                         _steps[i],
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        style: AppText.caption.copyWith(fontSize: 9.5, color: AppColors.slate),
+                        style: AppText.caption.copyWith(
+                          fontSize: 9.5,
+                          color: AppColors.inkMutedOnDark,
+                        ),
                       ),
                     ],
                   ),
@@ -140,7 +154,7 @@ class _StatusPreview extends StatelessWidget {
                     child: Container(
                       height: 1,
                       margin: const EdgeInsets.only(bottom: 18),
-                      color: AppColors.line,
+                      color: AppColors.glassDivider,
                     ),
                   ),
               ],
@@ -152,6 +166,7 @@ class _StatusPreview extends StatelessWidget {
   }
 }
 
+/// The one gold action on this screen: the empty state always leaves a way out.
 class _BrowseButton extends StatelessWidget {
   const _BrowseButton({required this.onTap});
 
@@ -159,29 +174,34 @@ class _BrowseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Gaps.lg, vertical: 11),
-        decoration: BoxDecoration(
-          color: AppColors.navy,
-          borderRadius: BorderRadius.circular(Corners.chip),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              'Browse shops',
-              style: AppText.caption.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.white,
+    return Semantics(
+      button: true,
+      label: 'Browse shops',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: Gaps.lg, vertical: 11),
+          decoration: BoxDecoration(
+            color: AppColors.gold,
+            borderRadius: BorderRadius.circular(Corners.chip),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'Browse shops',
+                style: AppText.caption.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
               ),
-            ),
-            const SizedBox(width: 5),
-            const Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.white),
-          ],
+              const SizedBox(width: 5),
+              const Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.navy),
+            ],
+          ),
         ),
       ),
     );

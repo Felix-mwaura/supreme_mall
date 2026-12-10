@@ -10,8 +10,8 @@ import '../theme/design.dart';
 ///
 /// `cart` returns as the centre tab with the cart/checkout milestone — it needs
 /// the orders database, so it is deliberately absent rather than shipped as a
-/// dead destination. `categories` is surfaced to customers as "Explore": it is
-/// the merchant directory, and "Explore" describes it better.
+/// dead destination. `categories` is surfaced to customers as "Categories": it
+/// is the merchant directory, and the label says exactly that.
 enum NavTab { home, categories, orders, profile }
 
 /// Floating ivory-glass bottom navigation.
@@ -42,7 +42,7 @@ class GlassBottomNav extends StatelessWidget {
 
   static const List<_TabSpec> _tabs = <_TabSpec>[
     _TabSpec(NavTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
-    _TabSpec(NavTab.categories, 'Explore', Icons.grid_view_outlined, Icons.grid_view_rounded),
+    _TabSpec(NavTab.categories, 'Categories', Icons.grid_view_outlined, Icons.grid_view_rounded),
     _TabSpec(NavTab.orders, 'Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
     _TabSpec(NavTab.profile, 'Profile', Icons.person_outline_rounded, Icons.person_rounded),
   ];
@@ -53,10 +53,16 @@ class GlassBottomNav extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: const Color(0xF2FFFFFF),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            AppColors.glassBlue.withValues(alpha: 0.82),
+            AppColors.deepNavy.withValues(alpha: 0.94),
+          ],
+        ),
         borderRadius: BorderRadius.circular(Corners.bar),
-        border: Border.all(color: AppColors.line),
-        boxShadow: Shadows.floating,
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Row(
         children: _tabs.map((_TabSpec spec) {
@@ -76,7 +82,9 @@ class GlassBottomNav extends StatelessWidget {
                   curve: Motion.curve,
                   margin: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: active ? AppColors.navySoft : Colors.transparent,
+                    color: active
+                        ? AppColors.gold.withValues(alpha: 0.14)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(Corners.tile),
                   ),
                   child: Column(
@@ -88,7 +96,7 @@ class GlassBottomNav extends StatelessWidget {
                           Icon(
                             active ? spec.activeIcon : spec.icon,
                             size: 21,
-                            color: active ? AppColors.navy : AppColors.slate,
+                            color: active ? AppColors.gold : AppColors.mutedText,
                           ),
                           if (badge > 0)
                             Positioned(
@@ -123,7 +131,7 @@ class GlassBottomNav extends StatelessWidget {
                           height: 1.1,
                           letterSpacing: 0.1,
                           fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                          color: active ? AppColors.navy : AppColors.slate,
+                          color: active ? AppColors.gold : AppColors.mutedText,
                         ),
                       ),
                     ],

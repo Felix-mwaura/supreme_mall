@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import '../theme/design.dart';
 
 /// Surface recipe for the dark dashboard: one card colour, one hairline, one
 /// radius family. Tabs must not invent their own borders or the app starts to
 /// look like four different products.
 BoxDecoration darkSurface({double radius = 18, bool raised = false, Color? border}) {
-  return BoxDecoration(
-    color: raised ? AppColors.surfaceRaised : AppColors.surface,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: border ?? AppColors.hairlineDark),
+  // Premium Dark Glass: translucent navy with a white hairline. The gradient is
+  // what separates a glass card from a flat rectangle, and it costs nothing —
+  // no BackdropFilter, so a grid of these stays smooth on a modest GPU.
+  return glassSurface(radius: radius, raised: raised).copyWith(
+    border: border == null
+        ? null
+        : Border.all(color: border),
   );
 }
 

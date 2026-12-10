@@ -99,3 +99,51 @@ class Motion {
 
   static const Curve curve = Curves.easeOutCubic;
 }
+
+/// Glass surfaces — the Premium Dark Glass recipe.
+///
+/// A translucent navy card (70–85 % opacity so product photography and the
+/// background gradient still read through), a white hairline at ~14 %, and a
+/// top-edge highlight that makes the card feel lifted. No shadow: on a dark
+/// canvas a shadow is invisible work, and the highlight does the lifting.
+BoxDecoration glassSurface({
+  double radius = Corners.card,
+  bool selected = false,
+  bool raised = false,
+}) {
+  return BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: <Color>[
+        AppColors.glassBlue.withValues(alpha: raised ? 0.86 : 0.78),
+        AppColors.deepNavy.withValues(alpha: 0.90),
+      ],
+    ),
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+      color: selected ? AppColors.gold.withValues(alpha: 0.55) : AppColors.glassBorder,
+    ),
+  );
+}
+
+/// The page background: one restrained vertical gradient for the whole app.
+/// Never a gradient per card, and never a colour wash bright enough to fight the
+/// product photography.
+const LinearGradient midnightBackground = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: <Color>[AppColors.midnight, Color(0xFF04101F), AppColors.deepNavy],
+  stops: <double>[0, 0.55, 1],
+);
+
+/// Blur budget, in one place. Only prominent surfaces (nav bar, hero panels)
+/// are allowed a real [BackdropFilter]; everything else uses the translucent
+/// fill above, which costs nothing.
+class Glass {
+  const Glass._();
+
+  static const double blurSigma = 14;
+  static const double cardRadius = 20;
+  static const double largeRadius = 24;
+}
