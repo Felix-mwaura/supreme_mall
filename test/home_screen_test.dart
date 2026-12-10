@@ -29,8 +29,9 @@ void main() {
     expect(find.text('Search shops, food, produce'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
-    // Departments are presented as the services they are.
-    expect(find.text('Services'), findsOneWidget);
+    // Departments are presented as the services they are (the section label
+    // is upper-cased by the shared DarkSectionLabel).
+    expect(find.text('SERVICES'), findsOneWidget);
 
     // The home feed is a lazy ListView now, so anything below the fold of the
     // 800x600 test surface does not exist until it is scrolled into existence.
