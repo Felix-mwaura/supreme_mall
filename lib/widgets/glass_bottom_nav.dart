@@ -82,11 +82,11 @@ class GlassBottomNav extends StatelessWidget {
                   duration: Motion.base,
                   curve: Motion.curve,
                   margin: const EdgeInsets.symmetric(vertical: 6),
+                  // The selected tab is a filled gold pill with navy ink, the
+                  // one place in the bar where gold is allowed to be solid.
                   decoration: BoxDecoration(
-                    color: active
-                        ? AppColors.gold.withValues(alpha: 0.14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Corners.tile),
+                    color: active ? AppColors.gold : Colors.transparent,
+                    borderRadius: BorderRadius.circular(Corners.bar),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -97,7 +97,7 @@ class GlassBottomNav extends StatelessWidget {
                           Icon(
                             active ? spec.activeIcon : spec.icon,
                             size: 21,
-                            color: active ? AppColors.gold : AppColors.mutedText,
+                            color: active ? AppColors.navy : AppColors.mutedText,
                           ),
                           if (badge > 0)
                             Positioned(
@@ -106,8 +106,13 @@ class GlassBottomNav extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: AppColors.gold,
+                                  // Gold on gold disappears: the badge flips to
+                                  // navy while its tab is the selected pill.
+                                  color: active ? AppColors.deepNavy : AppColors.gold,
                                   borderRadius: BorderRadius.circular(8),
+                                  border: active
+                                      ? Border.all(color: AppColors.gold)
+                                      : null,
                                 ),
                                 child: Text(
                                   '$badge',
@@ -115,7 +120,7 @@ class GlassBottomNav extends StatelessWidget {
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w800,
                                     height: 1.2,
-                                    color: AppColors.navy,
+                                    color: active ? AppColors.gold : AppColors.navy,
                                   ),
                                 ),
                               ),
@@ -132,7 +137,7 @@ class GlassBottomNav extends StatelessWidget {
                           height: 1.1,
                           letterSpacing: 0.1,
                           fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                          color: active ? AppColors.gold : AppColors.mutedText,
+                          color: active ? AppColors.navy : AppColors.mutedText,
                         ),
                       ),
                     ],

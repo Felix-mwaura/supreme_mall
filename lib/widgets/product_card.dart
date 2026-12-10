@@ -6,6 +6,9 @@ import '../theme/app_text.dart';
 import '../theme/design.dart';
 import '../utils/money.dart';
 import 'catalogue_image.dart';
+import 'price_block.dart';
+import 'skeleton_box.dart';
+import 'status_badge.dart';
 
 /// The four product-card variants the app uses.
 ///
@@ -13,13 +16,13 @@ import 'catalogue_image.dart';
 /// slot and the horizontal list are all this class with a different [variant].
 /// A second card widget would drift from this one within a release.
 enum ProductCardVariant {
-  /// Default grid card: image on top, name, price.
+  /// Default grid card: full-bleed photo, price, then name.
   standard,
 
   /// Home-screen highlight: wide image, large price, stronger presence.
   featured,
 
-  /// Narrow card for horizontal carousels.
+  /// Narrow card for horizontal carousels: photo, price, one-line name.
   compact,
 
   /// Image left, information right — search results and suggestions.
@@ -97,8 +100,11 @@ class _StandardCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
+          // The photo runs edge to edge and is clipped by the card itself, so
+          // the top corners are the card's corners rather than a second, smaller
+          // radius painted inside a padded box.
           child: Container(
-            padding: const EdgeInsets.all(9),
+            clipBehavior: Clip.antiAlias,
             decoration: glassSurface(radius: Corners.card),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,26 +115,43 @@ class _StandardCard extends StatelessWidget {
                       product: product,
                       accent: card.accent,
                       icon: card.icon,
-                      borderRadius: Corners.tile,
+                      borderRadius: 0,
                       onDark: true,
                     ),
                     ..._badges(card),
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: _AddButton(card: card, size: 34),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                _Name(product: product),
-                if (card.showMerchant) ...<Widget>[
-                  const SizedBox(height: 3),
-                  _Merchant(product: product),
-                ],
-                const Spacer(),
-                const SizedBox(height: 7),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    Expanded(child: _PriceRow(product: product, size: 14)),
-                    _AddButton(card: card),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      // Price is the loudest line in the card; the name is a
+                      // caption beneath it.
+                      PriceBlock(
+                        product: product,
+                        size: 17,
+                        color: AppColors.inkOnDark,
+                      ),
+                      const SizedBox(height: 3),
+                      _Name(
+                        product: product,
+                        maxLines: 2,
+                        size: 12.5,
+                        color: AppColors.mutedText,
+                      ),
+                      if (card.showMerchant) ...<Widget>[
+                        const SizedBox(height: 2),
+                        _Merchant(product: product),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -193,9 +216,14 @@ class _FeaturedCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      _Name(product: product, maxLines: 3, size: 14.5),
-                      const SizedBox(height: 8),
-                      _PriceRow(product: product, size: 17),
+                      PriceBlock(product: product, size: 19, color: AppColors.inkOnDark),
+                      const SizedBox(height: 4),
+                      _Name(
+                        product: product,
+                        maxLines: 3,
+                        size: 14,
+                        color: AppColors.mutedText,
+                      ),
                       const SizedBox(height: 8),
                       Row(
                         children: <Widget>[
@@ -234,10 +262,11 @@ class _CompactCard extends StatelessWidget {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
           child: Container(
-            padding: const EdgeInsets.all(8),
+            clipBehavior: Clip.antiAlias,
             decoration: glassSurface(radius: Corners.card),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Stack(
                   children: <Widget>[
@@ -245,25 +274,43 @@ class _CompactCard extends StatelessWidget {
                       product: product,
                       accent: card.accent,
                       icon: card.icon,
-                      borderRadius: Corners.chip,
+                      borderRadius: 0,
                       onDark: true,
                     ),
                     ..._badges(card),
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: _AddButton(card: card, size: 30),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.bodyTight.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: card.soldOut ? AppColors.mutedText : AppColors.inkOnDark,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 9),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      PriceBlock(
+                        product: product,
+                        size: 14.5,
+                        color: AppColors.inkOnDark,
+                        showPrevious: false,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        product.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyTight.copyWith(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 3),
-                _PriceRow(product: product, size: 12, showPrevious: false),
               ],
             ),
           ),
@@ -317,13 +364,13 @@ class _HorizontalCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
-                      _Name(product: product, maxLines: 2),
+                      PriceBlock(product: product, size: 15, color: AppColors.inkOnDark),
+                      const SizedBox(height: 2),
+                      _Name(product: product, maxLines: 2, color: AppColors.mutedText),
                       if (card.showMerchant) ...<Widget>[
                         const SizedBox(height: 3),
                         _Merchant(product: product),
                       ],
-                      const SizedBox(height: 6),
-                      _PriceRow(product: product, size: 14),
                     ],
                   ),
                 ),
@@ -380,7 +427,7 @@ class _AddButton extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: card.adding ? AppColors.gold.withValues(alpha: 0.55) : AppColors.gold,
-                borderRadius: BorderRadius.circular(size <= 30 ? 9 : 11),
+                shape: BoxShape.circle,
               ),
               child: Icon(
                 card.adding ? Icons.hourglass_top_rounded : Icons.add_rounded,
@@ -403,9 +450,9 @@ List<Widget> _badges(ProductCard card) {
   return <Widget>[
     if (card.soldOut)
       Positioned(
-        left: 6,
-        top: 6,
-        child: _Badge(
+        left: 8,
+        top: 8,
+        child: StatusBadge(
           label: 'OUT OF STOCK',
           background: AppColors.deepNavy.withValues(alpha: 0.92),
           color: AppColors.mutedText,
@@ -413,9 +460,9 @@ List<Widget> _badges(ProductCard card) {
       )
     else if (product.hasDiscount)
       Positioned(
-        left: 6,
-        top: 6,
-        child: _Badge(
+        left: 8,
+        top: 8,
+        child: StatusBadge(
           label: '-${product.discountPercent}%',
           background: AppColors.gold,
           color: AppColors.navy,
@@ -424,41 +471,21 @@ List<Widget> _badges(ProductCard card) {
   ];
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label, required this.background, required this.color});
-
-  final String label;
-  final Color background;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: AppText.caption.copyWith(
-          fontSize: 8.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          height: 1.2,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
 class _Name extends StatelessWidget {
-  const _Name({required this.product, this.maxLines = 2, this.size = 13});
+  const _Name({
+    required this.product,
+    this.maxLines = 2,
+    this.size = 13,
+    this.color,
+  });
 
   final CatalogueProduct product;
   final int maxLines;
   final double size;
+
+  /// Overrides the readable default. Photo-first cards pass the muted ink so the
+  /// price above stays the loudest line.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -470,7 +497,7 @@ class _Name extends StatelessWidget {
         fontSize: size,
         fontWeight: FontWeight.w600,
         height: 1.28,
-        color: product.inStock ? AppColors.inkOnDark : AppColors.mutedText,
+        color: color ?? (product.inStock ? AppColors.inkOnDark : AppColors.mutedText),
       ),
     );
   }
@@ -491,56 +518,6 @@ class _Merchant extends StatelessWidget {
     );
   }
 }
-
-class _PriceRow extends StatelessWidget {
-  const _PriceRow({
-    required this.product,
-    required this.size,
-    this.showPrevious = true,
-  });
-
-  final CatalogueProduct product;
-  final double size;
-  final bool showPrevious;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color priceColor = product.inStock ? AppColors.gold : AppColors.mutedText;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Flexible(
-          child: Text(
-            ksh(product.price.round()),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.price.copyWith(fontSize: size, color: priceColor),
-          ),
-        ),
-        if (_hasPrevious(product) && showPrevious) ...<Widget>[
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              ksh(product.compareAtPrice!.round()),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption.copyWith(
-                fontSize: size * 0.68,
-                color: AppColors.mutedText,
-                decoration: TextDecoration.lineThrough,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Kept as a tiny helper so the price row and the badge agree on what counts as
-/// a discount: a stored previous price that is genuinely higher.
-bool _hasPrevious(CatalogueProduct product) => product.hasDiscount;
 
 /// The one call-to-action a card is allowed while no cart exists: open the item.
 class _OpenChip extends StatelessWidget {
@@ -593,17 +570,17 @@ class ProductCardSkeleton extends StatelessWidget {
         decoration: glassSurface(radius: Corners.card),
         child: Row(
           children: <Widget>[
-            _Block(width: 76, height: 76, radius: Corners.chip),
+            SkeletonBox(width: 76, height: 76, radius: Corners.chip),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _Block(width: double.infinity, height: 10),
+                  SkeletonBox(width: double.infinity, height: 10),
                   const SizedBox(height: 6),
-                  _Block(width: 70, height: 9),
+                  SkeletonBox(width: 70, height: 9),
                   const SizedBox(height: 8),
-                  _Block(width: 54, height: 11),
+                  SkeletonBox(width: 54, height: 11),
                 ],
               ),
             ),
@@ -612,53 +589,35 @@ class ProductCardSkeleton extends StatelessWidget {
       );
     }
 
+    // Same footprint as the photo-first card: a full-bleed square image block
+    // and a short info panel, so nothing jumps when the real card arrives.
     return Container(
-      padding: const EdgeInsets.all(9),
+      clipBehavior: Clip.antiAlias,
       decoration: glassSurface(radius: Corners.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           AspectRatio(
             aspectRatio: 1,
-            child: _Block(width: double.infinity, height: 0, radius: Corners.tile, expand: true),
+            child: SkeletonBox(width: double.infinity, height: 0, radius: 0, expand: true),
           ),
-          const SizedBox(height: 10),
-          _Block(width: double.infinity, height: 10),
-          const SizedBox(height: 6),
-          _Block(width: 64, height: 9),
-          const Spacer(),
-          _Block(width: 54, height: 11),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SkeletonBox(width: 66, height: 14),
+                const SizedBox(height: 7),
+                SkeletonBox(width: double.infinity, height: 9),
+                const SizedBox(height: 5),
+                SkeletonBox(width: 48, height: 8),
+              ],
+            ),
+          ),
         ],
       ),
     );
-  }
-}
-
-class _Block extends StatelessWidget {
-  const _Block({
-    required this.width,
-    required this.height,
-    this.radius = 4,
-    this.expand = false,
-  });
-
-  final double width;
-  final double height;
-  final double radius;
-  final bool expand;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget box = DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.glassBlue.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
-
-    if (expand) {
-      return box;
-    }
-    return SizedBox(width: width, height: height, child: box);
   }
 }

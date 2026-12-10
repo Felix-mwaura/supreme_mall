@@ -172,6 +172,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       onPickArea: _pickArea,
                       onOpenDepartment: _openDepartment,
                       onOpenCategories: () => _select(NavTab.categories),
+                      onOpenCart: () => _select(NavTab.cart),
+                      onOpenOrders: () => _select(NavTab.orders),
                       onSearch: _search,
                     ),
                     // Keyed by the query so a search typed on Home is applied

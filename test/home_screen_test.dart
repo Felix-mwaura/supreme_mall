@@ -29,13 +29,18 @@ void main() {
     expect(find.text('Search shops, food, produce'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
-    // Departments are presented as the services they are (the section label
-    // is upper-cased by the shared DarkSectionLabel).
-    expect(find.text('SERVICES'), findsOneWidget);
+    // Departments are presented as the services they are.
+    expect(find.text('Services'), findsOneWidget);
 
-    // The home feed is a lazy ListView now, so anything below the fold of the
+    // The home feed is a lazy ListView, so anything below the fold of the
     // 800x600 test surface does not exist until it is scrolled into existence.
-    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+    // Scroll to the chip rather than assuming a fixed offset: the feed gains and
+    // loses blocks as the design changes.
+    await tester.scrollUntilVisible(
+      find.text('SOON').first,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('SOON'), findsWidgets);
   });
@@ -71,10 +76,14 @@ void main() {
   testWidgets('service tiles jump to the Categories tab', (WidgetTester tester) async {
     await pumpShell(tester);
 
-    // The Home tab scrolls, and since Milestone 3 the "Near you" strip pushes
-    // "See all" below the fold of the default 800x600 test surface. Bring it
-    // into view before tapping, or the tap lands outside the render tree.
-    await tester.ensureVisible(find.text('See all'));
+    // The Home tab scrolls and "See all" sits below the fold of the default
+    // 800x600 test surface, inside a lazy list — it is not in the tree until it
+    // is scrolled into existence.
+    await tester.scrollUntilVisible(
+      find.text('See all'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();

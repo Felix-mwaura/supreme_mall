@@ -8,8 +8,11 @@ import '../../../repositories/catalogue_repository.dart';
 import '../../../screens/catalogue/storefront_screen.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
+import '../../../theme/design.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/section_header_dark.dart';
+import '../../../widgets/supreme_search_field.dart';
 
 /// Merchant directory, grouped by department.
 ///
@@ -116,7 +119,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                   style: AppText.caption.copyWith(fontSize: 11, color: AppColors.inkMutedOnDark),
                 ),
                 const SizedBox(height: 14),
-                DarkSearchField(
+                SupremeSearchField(
                   controller: _search,
                   onChanged: _onSearchChanged,
                   hint: 'Search merchants or areas',
@@ -233,7 +236,10 @@ class _CategoriesTabState extends State<CategoriesTab> {
                       for (final SupremeDepartment department in _liveDepartments)
                         ..._departmentSection(department, merchants),
                       const SizedBox(height: 18),
-                      const DarkSectionLabel(label: 'Coming later'),
+                      const SectionHeaderDark(
+                        title: 'Coming later',
+                        icon: Icons.schedule_rounded,
+                      ),
                       const SizedBox(height: 8),
                       _ComingSoonBlock(
                         departments: supremeDepartments
@@ -267,25 +273,19 @@ class _CategoriesTabState extends State<CategoriesTab> {
 
     return <Widget>[
       Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 8),
-        child: Row(
-          children: <Widget>[
-            Icon(department.icon, size: 14, color: department.accent),
-            const SizedBox(width: 7),
-            Text(
-              department.shortName.toUpperCase(),
-              style: AppText.sectionLabel.copyWith(
-                fontSize: 9,
-                letterSpacing: 1,
-                color: department.accent,
-              ),
+        padding: const EdgeInsets.only(top: Gaps.lg, bottom: Gaps.sm),
+        child: SectionHeaderDark(
+          title: department.shortName,
+          icon: department.icon,
+          iconColor: department.accent,
+          trailing: Text(
+            '${inDepartment.length}',
+            style: AppText.caption.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkMutedOnDark,
             ),
-            const Spacer(),
-            Text(
-              '${inDepartment.length}',
-              style: AppText.caption.copyWith(fontSize: 9.5, color: AppColors.inkMutedOnDark),
-            ),
-          ],
+          ),
         ),
       ),
       for (final MerchantSummary merchant in inDepartment) ...<Widget>[
