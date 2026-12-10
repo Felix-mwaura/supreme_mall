@@ -60,6 +60,7 @@ Honesty rules kept:
 | Check | Result |
 | --- | --- |
 | Database | `orders_checkout` + `place_order_function` migrations applied through the connector; `orders`, `order_items`, `platform_settings` exist with RLS and policies |
+| `place_order` end-to-end | exercised inside a transaction with a real customer's JWT claims: one order created, subtotal 300, fee 100, total 400, 2 units on 1 line — then rolled back (0 orders, 0 cart rows, no negative stock afterwards) |
 | `flutter analyze` / `flutter test` / build | CI on the pull request |
 | Tests added | `test/orders_checkout_test.dart`: status mapping, ladder positions, order parsing (including a dropped nameless line), and the checkout arithmetic with a fake fee |
 

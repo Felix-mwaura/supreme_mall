@@ -73,7 +73,7 @@ go-live*.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | see the CI comment on the pull request |
-| `flutter test` | new `test/cart_test.dart` (13 cases) plus the shell test updated to five tabs |
+| `flutter test` | new `test/cart_test.dart` (11 cases) plus the shell test updated to five tabs |
 | Database | migration applied through the Supabase connector; `cart_items` exists with RLS enabled and four policies; `12 / 17` demo products now have `image_url` |
 
 ---
