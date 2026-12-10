@@ -10,6 +10,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/supreme_search_field.dart';
 
 /// Merchant directory, grouped by department.
 ///
@@ -116,7 +117,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                   style: AppText.caption.copyWith(fontSize: 11, color: AppColors.inkMutedOnDark),
                 ),
                 const SizedBox(height: 14),
-                DarkSearchField(
+                SupremeSearchField(
                   controller: _search,
                   onChanged: _onSearchChanged,
                   hint: 'Search merchants or areas',

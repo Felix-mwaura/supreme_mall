@@ -11,6 +11,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/dark_surface.dart';
+import '../../widgets/supreme_search_field.dart';
 import '../../widgets/product_card.dart';
 import 'product_detail_screen.dart';
 
@@ -194,7 +195,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: DarkSearchField(
+                child: SupremeSearchField(
                   controller: _search,
                   onChanged: _onSearchChanged,
                   hint: 'Search ${widget.department.shortName.toLowerCase()}',

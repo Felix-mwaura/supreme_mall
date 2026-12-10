@@ -6,6 +6,9 @@ import '../theme/app_text.dart';
 import '../theme/design.dart';
 import '../utils/money.dart';
 import 'catalogue_image.dart';
+import 'price_block.dart';
+import 'skeleton_box.dart';
+import 'status_badge.dart';
 
 /// The four product-card variants the app uses.
 ///
@@ -126,7 +129,7 @@ class _StandardCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
-                    Expanded(child: _PriceRow(product: product, size: 14)),
+                    Expanded(child: PriceBlock(product: product, size: 14)),
                     _AddButton(card: card),
                   ],
                 ),
@@ -195,7 +198,7 @@ class _FeaturedCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       _Name(product: product, maxLines: 3, size: 14.5),
                       const SizedBox(height: 8),
-                      _PriceRow(product: product, size: 17),
+                      PriceBlock(product: product, size: 17),
                       const SizedBox(height: 8),
                       Row(
                         children: <Widget>[
@@ -263,7 +266,7 @@ class _CompactCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                _PriceRow(product: product, size: 12, showPrevious: false),
+                PriceBlock(product: product, size: 12, showPrevious: false),
               ],
             ),
           ),
@@ -323,7 +326,7 @@ class _HorizontalCard extends StatelessWidget {
                         _Merchant(product: product),
                       ],
                       const SizedBox(height: 6),
-                      _PriceRow(product: product, size: 14),
+                      PriceBlock(product: product, size: 14),
                     ],
                   ),
                 ),
@@ -405,7 +408,7 @@ List<Widget> _badges(ProductCard card) {
       Positioned(
         left: 6,
         top: 6,
-        child: _Badge(
+        child: StatusBadge(
           label: 'OUT OF STOCK',
           background: AppColors.deepNavy.withValues(alpha: 0.92),
           color: AppColors.mutedText,
@@ -415,42 +418,13 @@ List<Widget> _badges(ProductCard card) {
       Positioned(
         left: 6,
         top: 6,
-        child: _Badge(
+        child: StatusBadge(
           label: '-${product.discountPercent}%',
           background: AppColors.gold,
           color: AppColors.navy,
         ),
       ),
   ];
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label, required this.background, required this.color});
-
-  final String label;
-  final Color background;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: AppText.caption.copyWith(
-          fontSize: 8.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          height: 1.2,
-          color: color,
-        ),
-      ),
-    );
-  }
 }
 
 class _Name extends StatelessWidget {
@@ -491,56 +465,6 @@ class _Merchant extends StatelessWidget {
     );
   }
 }
-
-class _PriceRow extends StatelessWidget {
-  const _PriceRow({
-    required this.product,
-    required this.size,
-    this.showPrevious = true,
-  });
-
-  final CatalogueProduct product;
-  final double size;
-  final bool showPrevious;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color priceColor = product.inStock ? AppColors.gold : AppColors.mutedText;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Flexible(
-          child: Text(
-            ksh(product.price.round()),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.price.copyWith(fontSize: size, color: priceColor),
-          ),
-        ),
-        if (_hasPrevious(product) && showPrevious) ...<Widget>[
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              ksh(product.compareAtPrice!.round()),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption.copyWith(
-                fontSize: size * 0.68,
-                color: AppColors.mutedText,
-                decoration: TextDecoration.lineThrough,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Kept as a tiny helper so the price row and the badge agree on what counts as
-/// a discount: a stored previous price that is genuinely higher.
-bool _hasPrevious(CatalogueProduct product) => product.hasDiscount;
 
 /// The one call-to-action a card is allowed while no cart exists: open the item.
 class _OpenChip extends StatelessWidget {
@@ -593,17 +517,17 @@ class ProductCardSkeleton extends StatelessWidget {
         decoration: glassSurface(radius: Corners.card),
         child: Row(
           children: <Widget>[
-            _Block(width: 76, height: 76, radius: Corners.chip),
+            SkeletonBox(width: 76, height: 76, radius: Corners.chip),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _Block(width: double.infinity, height: 10),
+                  SkeletonBox(width: double.infinity, height: 10),
                   const SizedBox(height: 6),
-                  _Block(width: 70, height: 9),
+                  SkeletonBox(width: 70, height: 9),
                   const SizedBox(height: 8),
-                  _Block(width: 54, height: 11),
+                  SkeletonBox(width: 54, height: 11),
                 ],
               ),
             ),
@@ -620,45 +544,16 @@ class ProductCardSkeleton extends StatelessWidget {
         children: <Widget>[
           AspectRatio(
             aspectRatio: 1,
-            child: _Block(width: double.infinity, height: 0, radius: Corners.tile, expand: true),
+            child: SkeletonBox(width: double.infinity, height: 0, radius: Corners.tile, expand: true),
           ),
           const SizedBox(height: 10),
-          _Block(width: double.infinity, height: 10),
+          SkeletonBox(width: double.infinity, height: 10),
           const SizedBox(height: 6),
-          _Block(width: 64, height: 9),
+          SkeletonBox(width: 64, height: 9),
           const Spacer(),
-          _Block(width: 54, height: 11),
+          SkeletonBox(width: 54, height: 11),
         ],
       ),
     );
-  }
-}
-
-class _Block extends StatelessWidget {
-  const _Block({
-    required this.width,
-    required this.height,
-    this.radius = 4,
-    this.expand = false,
-  });
-
-  final double width;
-  final double height;
-  final double radius;
-  final bool expand;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget box = DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.glassBlue.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
-
-    if (expand) {
-      return box;
-    }
-    return SizedBox(width: width, height: height, child: box);
   }
 }

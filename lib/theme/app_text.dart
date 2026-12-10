@@ -111,6 +111,26 @@ class AppText {
     height: 1.15,
   );
 
+  /// Product-card price on a dark surface. The loudest line in the card: the
+  /// number is the message, so it is heavier than the name beneath it.
+  static const TextStyle cardPrice = TextStyle(
+    fontSize: 16.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
+    height: 1.1,
+    color: AppColors.inkOnDark,
+  );
+
+  /// Section heading on the dark canvas ("Near you", "Latest listings").
+  /// Title case and bold, with the gold bar drawn by the header widget.
+  static const TextStyle sectionHeading = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+    height: 1.2,
+    color: AppColors.inkOnDark,
+  );
+
   /// Muted ink used for explanatory copy on light surfaces.
   static const TextStyle mutedInk = TextStyle(
     fontSize: 12.5,

@@ -41,6 +41,11 @@ class Corners {
 
   static BorderRadius get cardRadius => BorderRadius.circular(card);
   static BorderRadius get heroRadius => BorderRadius.circular(hero);
+
+  /// The photo block of a card. Top corners follow the card; the bottom edge
+  /// stays square because the info panel sits directly under it.
+  static BorderRadius photoTop([double radius = card]) =>
+      BorderRadius.vertical(top: Radius.circular(radius));
 }
 
 /// Elevation. Two levels only: resting cards and lifted surfaces.

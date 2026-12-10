@@ -9,6 +9,7 @@ import 'package:supreme_mall/theme/app_colors.dart';
 import 'package:supreme_mall/theme/app_text.dart';
 import 'package:supreme_mall/theme/design.dart';
 import 'package:supreme_mall/widgets/dark_surface.dart';
+import 'package:supreme_mall/widgets/supreme_search_field.dart';
 import 'package:supreme_mall/widgets/product_card.dart';
 import 'package:supreme_mall/widgets/supreme_logo.dart';
 
@@ -213,7 +214,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.lg, Gaps.lg, 0),
-                    child: DarkSearchField(
+                    child: SupremeSearchField(
                       hint: 'Search shops, food, produce',
                       controller: _search,
                       onSubmitted: _submit,
