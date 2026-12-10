@@ -6,6 +6,20 @@
 A Flutter app for Supreme Solutions Ltd — an integrated marketplace and service-booking
 platform launching in Nyeri, Kenya.
 
+### Install the latest build
+
+**[Download the demo APK](https://github.com/Felix-mwaura/supreme_mall/releases/latest/download/supreme-mall-demo.apk)**
+
+That link never changes: it always serves the newest build from `main`, published
+automatically by the *Flutter APK* workflow. The release title and notes state the
+version and commit, so you can tell which build you are holding. Every build stays
+listed under [Releases](https://github.com/Felix-mwaura/supreme_mall/releases).
+
+The APK is signed with the Android **debug keystore**: for testing only, it cannot
+replace a Play Store build. Requires Android 5.0 (API 21) or newer. If the link
+reports *Not Found*, no build has been published since this was written — run the
+*Flutter APK* workflow on `main`.
+
 ---
 
 ## For AI agents and contributors

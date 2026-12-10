@@ -34,7 +34,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # Read for checkout; write so the build can publish the rolling release that
+  # carries the download link.
+  contents: write
 
 concurrency:
   group: flutter-apk-${{ github.ref }}
@@ -215,3 +217,71 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+      # Artifacts need a GitHub login and expire after 14 days. A release does
+      # neither: its asset has a permanent URL that always serves the newest
+      # build, which is the link to hand to a tester:
+      #
+      #   https://github.com/Felix-mwaura/supreme_mall/releases/latest/download/supreme-mall-demo.apk
+      #
+      # The asset name is deliberately constant so that URL never changes; the
+      # tag, the title and the notes carry the version and commit, so it is
+      # always possible to tell which build is which.
+      - name: Publish the release
+        if: steps.config.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: *//p' pubspec.yaml | head -1)"
+          version="${version%%+*}"
+          sha="${GITHUB_SHA::7}"
+          tag="v${version}-${sha}"
+          cp "$(ls build/supreme-mall-demo-v*.apk | head -1)" build/supreme-mall-demo.apk
+          bytes="$(stat -c %s build/supreme-mall-demo.apk)"
+          {
+            echo "Permanent download link (always the newest build):"
+            echo
+            echo "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/supreme-mall-demo.apk"
+            echo
+            echo "- Version: ${version}"
+            echo "- Commit: \`${sha}\`"
+            echo "- Size: $((bytes / 1024 / 1024)) MB"
+            echo "- Signing: debug keystore — for testing only, not for the Play Store."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          cat > build/RELEASE-NOTES.md <<EOF
+          ### Supreme Mall ${version} (${sha})
+
+          Built from \`main\` on $(date -u '+%d %B %Y, %H:%M UTC').
+
+          **Download:** the asset below, \`supreme-mall-demo.apk\`. This URL always
+          serves the newest build:
+
+          \`\`\`
+          https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/supreme-mall-demo.apk
+          \`\`\`
+
+          **Version:** ${version} · **Commit:** \`${sha}\` · **Size:** $((bytes / 1024 / 1024)) MB
+
+          Signed with the Android **debug keystore**: for testing only. It cannot
+          replace a Play Store build and it cannot be published. Android will warn
+          that the source is unknown — allow installation when prompted.
+
+          Requires Android 5.0 (API 21) or newer.
+          EOF
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # A rebuild of the same commit replaces its own assets instead of
+            # failing on a tag that already exists.
+            gh release upload "$tag" \
+              build/supreme-mall-demo.apk build/INSTALL-NOTE.txt --clobber
+          else
+            gh release create "$tag" \
+              --title "Supreme Mall ${version} (${sha})" \
+              --notes-file build/RELEASE-NOTES.md \
+              --latest \
+              build/supreme-mall-demo.apk build/INSTALL-NOTE.txt
+          fi
+          rm -f build/supreme-mall-demo.apk
+        working-directory: ${{ env.PROJECT_DIR }}
