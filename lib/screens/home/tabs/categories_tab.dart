@@ -8,6 +8,7 @@ import '../../../repositories/catalogue_repository.dart';
 import '../../../screens/catalogue/storefront_screen.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
+import '../../../theme/design.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/dark_surface.dart';
 import '../../../widgets/section_header_dark.dart';
