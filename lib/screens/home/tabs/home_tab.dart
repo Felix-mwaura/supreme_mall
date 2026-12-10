@@ -216,7 +216,37 @@ class _HomeTabState extends State<HomeTab> {
                     child: DarkSearchField(
                       hint: 'Search shops, food, produce',
                       controller: _search,
-                      onChanged: (_) {},
+                      onSubmitted: _submit,
+                      trailing: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _search,
+                        builder: (BuildContext context, TextEditingValue value, Widget? child) {
+                          if (value.text.trim().isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return GestureDetector(
+                            onTap: () => _submit(_search.text),
+                            behavior: HitTestBehavior.opaque,
+                            child: Semantics(
+                              button: true,
+                              label: 'Search',
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: Gaps.xl),
@@ -287,7 +317,6 @@ class _HomeTabState extends State<HomeTab> {
             );
           },
         ),
-      ),
     );
   }
 }
