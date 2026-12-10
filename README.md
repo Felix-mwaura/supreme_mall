@@ -195,15 +195,16 @@ cd design_preview && python3 -m http.server 3000
 - No ratings or reviews: there is no data model for them, so none are displayed.
 - The storefront loads a single page of 40 listings; the repository is paginated
   (`limit`/`offset`) and "load more" arrives with real volume.
-- **No cart tab.** It needs the orders database, so the shell ships with four tabs
-  (Home, Categories, Orders, Profile) and the cart returns as the centre tab with
-  the cart/checkout milestone.
+- **Cart and checkout are live.** The shell has five tabs (Home, Categories,
+  Cart, Orders, Profile). `place_order()` creates one order per merchant, snapshots
+  prices, decrements stock and empties the cart in a single transaction. Card
+  payment is not connected: orders are pay-on-delivery for now.
 
 ## Suggested next steps
 
-1. Milestone 4 — cart, checkout and orders: real cart state, server-validated totals,
-   one sub-order per business, order history replacing the sample rows.
-2. Merchant dashboard: product CRUD and photo uploads.
-3. Customer address book + delivery zones per town.
-4. Favourites, once the MVP scope is agreed and a table exists.
-5. Pre-pilot: custom SMTP + OTP email confirmation, then pilot launch.
+1. Merchant dashboard: product CRUD and photo uploads, plus advancing an order
+   along the delivery ladder (the database already permits a merchant to move
+   their own order forwards).
+2. Delivery zones and an address book per town.
+3. Favourites, once the MVP scope is agreed and a table exists.
+4. Pre-pilot: custom SMTP + OTP email confirmation, card payment, then pilot launch.

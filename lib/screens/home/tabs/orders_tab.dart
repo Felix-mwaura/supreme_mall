@@ -1,108 +1,384 @@
 import 'package:flutter/material.dart';
 
+import '../../../models/order.dart';
+import '../../../repositories/order_repository.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/design.dart';
+import '../../../utils/money.dart';
+import '../../../widgets/dark_surface.dart';
 
-/// Orders tab.
+/// The customer's real orders.
 ///
-/// There is no orders table yet, so this screen shows the truth: nothing. An
-/// earlier version displayed three invented orders ("SM-1042 · On the way",
-/// "Nyeri Fresh Mart", KSh 1,240) so the navigation build had something to look
-/// at. They were indistinguishable from real records to anyone holding the
-/// phone, which is the one thing a marketplace must never do — a customer who
-/// sees a delivery "on the way" that does not exist has been lied to about
-/// their own money.
+/// Everything here comes from `public.orders` and `public.order_items` — the
+/// rows `place_order` wrote. Amounts are the ones stored on the order, never
+/// recomputed, and the status is whatever the merchant has actually set.
 ///
-/// The status ladder (Received → Preparing → On the way → Delivered) is still
-/// the roadmap's workflow; it returns with the checkout milestone, when it can
-/// be driven by real rows shared by customer, merchant and rider.
-class OrdersTab extends StatelessWidget {
-  const OrdersTab({super.key, this.onBrowse});
+/// The empty state still explains the ladder, because a customer who has never
+/// checked out deserves to know what the dots will mean; it is labelled as an
+/// explanation, not as progress.
+class OrdersTab extends StatefulWidget {
+  const OrdersTab({
+    super.key,
+    this.onBrowse,
+    this.repository = const OrderRepository(),
+  });
 
   /// Switches the shell to Categories, so the empty state has somewhere to go.
   final VoidCallback? onBrowse;
+
+  /// Injectable so widget tests never touch the network.
+  final OrderRepository repository;
+
+  @override
+  State<OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends State<OrdersTab> {
+  late Future<List<PlacedOrder>> _orders = widget.repository.history();
+
+  Future<void> _reload() async {
+    setState(() => _orders = widget.repository.history());
+    try {
+      await _orders;
+    } on OrderFailure {
+      // The FutureBuilder renders the failure state.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.sm, Gaps.page, Gaps.navClearance),
-        children: <Widget>[
-          Text(
-            'Orders',
-            style: AppText.screenTitle.copyWith(fontSize: 24, color: AppColors.inkOnDark),
-          ),
-          const SizedBox(height: Gaps.xs),
-          Text(
-            'Track deliveries and reorder in two taps.',
-            style: AppText.caption.copyWith(fontSize: 12, color: AppColors.mutedText),
-          ),
-          const SizedBox(height: Gaps.xxl),
-          Container(
-            padding: const EdgeInsets.all(Gaps.xl),
-            decoration: glassSurface(radius: Glass.largeRadius),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: FutureBuilder<List<PlacedOrder>>(
+        future: _orders,
+        builder: (BuildContext context, AsyncSnapshot<List<PlacedOrder>> snapshot) {
+          final List<PlacedOrder> orders = snapshot.data ?? const <PlacedOrder>[];
+          final bool loading = snapshot.connectionState == ConnectionState.waiting;
+
+          return RefreshIndicator(
+            color: AppColors.gold,
+            backgroundColor: AppColors.deepNavy,
+            onRefresh: _reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.sm, Gaps.page, Gaps.navClearance),
               children: <Widget>[
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.ambientGold,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.28)),
-                  ),
-                  child: const Icon(
-                    Icons.receipt_long_outlined,
-                    size: 21,
-                    color: AppColors.gold,
-                  ),
-                ),
-                const SizedBox(height: Gaps.lg),
                 Text(
-                  'No orders yet',
-                  style: AppText.cardTitle.copyWith(fontSize: 18, color: AppColors.inkOnDark),
+                  'Orders',
+                  style: AppText.screenTitle.copyWith(fontSize: 24, color: AppColors.inkOnDark),
                 ),
-                const SizedBox(height: Gaps.sm),
+                const SizedBox(height: Gaps.xs),
                 Text(
-                  'Ordering opens with the cart and checkout milestone. When it does, '
-                  'live deliveries and past receipts will be listed here — read from '
-                  'your own records, not simulated.',
-                  style: AppText.body.copyWith(
-                    fontSize: 12.5,
-                    height: 1.55,
-                    color: AppColors.mutedText,
-                  ),
+                  'Track deliveries and reorder in two taps.',
+                  style: AppText.caption.copyWith(fontSize: 12, color: AppColors.mutedText),
                 ),
-                if (onBrowse != null) ...<Widget>[
-                  const SizedBox(height: Gaps.xl),
-                  _BrowseButton(onTap: onBrowse!),
-                ],
+                const SizedBox(height: Gaps.xl),
+                if (loading && orders.isEmpty)
+                  const _OrdersSkeleton()
+                else if (snapshot.hasError && orders.isEmpty)
+                  _OrdersError(
+                    message: snapshot.error is OrderFailure
+                        ? (snapshot.error! as OrderFailure).message
+                        : 'Check your connection and try again.',
+                    onRetry: _reload,
+                  )
+                else if (orders.isEmpty)
+                  _EmptyOrders(onBrowse: widget.onBrowse)
+                else
+                  for (final PlacedOrder order in orders)
+                    _OrderCard(order: order),
               ],
             ),
-          ),
-          const SizedBox(height: Gaps.xl),
-          const _StatusPreview(),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-/// Shows the delivery ladder the roadmap defines, without pretending an order
-/// is on it. It is labelled as a preview so it cannot be mistaken for progress.
-class _StatusPreview extends StatelessWidget {
-  const _StatusPreview();
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.order});
 
-  static const List<String> _steps = <String>[
-    'Received',
-    'Preparing',
-    'On the way',
-    'Delivered',
+  final PlacedOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool cancelled = order.status.isCancelled;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gaps.md),
+      child: Container(
+        padding: const EdgeInsets.all(Gaps.lg),
+        decoration: glassSurface(radius: Glass.cardRadius),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    order.businessName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.cardTitle.copyWith(
+                      fontSize: 14.5,
+                      color: AppColors.inkOnDark,
+                    ),
+                  ),
+                ),
+                _StatusChip(status: order.status),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${order.reference} · ${_dateLabel(order.placedAt)} · '
+              '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'}',
+              style: AppText.caption.copyWith(fontSize: 10, color: AppColors.mutedText),
+            ),
+            const SizedBox(height: Gaps.sm),
+            for (final OrderItem item in order.items.take(3))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1.5),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        '${item.quantity} × ${item.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 11,
+                          color: AppColors.inkOnDark,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      ksh(item.lineTotal.round()),
+                      style: AppText.caption.copyWith(
+                        fontSize: 11,
+                        color: AppColors.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (order.items.length > 3)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '+ ${order.items.length - 3} more',
+                  style: AppText.caption.copyWith(fontSize: 10, color: AppColors.mutedText),
+                ),
+              ),
+            const SizedBox(height: Gaps.sm),
+            Container(height: 1, color: AppColors.glassDivider),
+            const SizedBox(height: Gaps.sm),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Deliver to ${order.deliveryArea}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(fontSize: 10.5, color: AppColors.mutedText),
+                  ),
+                ),
+                Text(
+                  ksh(order.total.round()),
+                  style: AppText.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: cancelled ? AppColors.mutedText : AppColors.gold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Items ${ksh(order.subtotal.round())} · delivery ${ksh(order.deliveryFee.round())}',
+              style: AppText.caption.copyWith(fontSize: 9.5, color: AppColors.mutedText),
+            ),
+            if (!cancelled) ...<Widget>[
+              const SizedBox(height: Gaps.md),
+              _Ladder(status: order.status),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _dateLabel(DateTime? when) {
+    if (when == null) {
+      return 'Just now';
+    }
+    const List<String> months = <String>[
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final String time =
+        '${when.hour.toString().padLeft(2, '0')}:${when.minute.toString().padLeft(2, '0')}';
+    return '${when.day} ${months[when.month - 1]}, $time';
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status});
+
+  final OrderStatus status;
+
+  Color get _colour {
+    switch (status) {
+      case OrderStatus.received:
+        return AppColors.sky;
+      case OrderStatus.preparing:
+        return AppColors.gold;
+      case OrderStatus.onTheWay:
+        return AppColors.gold;
+      case OrderStatus.delivered:
+        return AppColors.emerald;
+      case OrderStatus.cancelled:
+        return AppColors.mutedText;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color colour = _colour;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: colour.withValues(alpha: 0.36)),
+      ),
+      child: Text(
+        status.label.toUpperCase(),
+        style: AppText.sectionLabel.copyWith(
+          fontSize: 8,
+          letterSpacing: 0.9,
+          color: colour,
+        ),
+      ),
+    );
+  }
+}
+
+/// The four-step delivery ladder, showing where this order actually is.
+class _Ladder extends StatelessWidget {
+  const _Ladder({required this.status});
+
+  final OrderStatus status;
+
+  static const List<OrderStatus> _steps = <OrderStatus>[
+    OrderStatus.received,
+    OrderStatus.preparing,
+    OrderStatus.onTheWay,
+    OrderStatus.delivered,
   ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < _steps.length; i++) ...<Widget>[
+          Expanded(
+            child: Column(
+              children: <Widget>[
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i <= status.step ? AppColors.gold : Colors.transparent,
+                    border: Border.all(
+                      color: i <= status.step ? AppColors.gold : AppColors.inkMutedOnDark,
+                      width: 1.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  _steps[i].label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: AppText.caption.copyWith(
+                    fontSize: 8.5,
+                    fontWeight: i == status.step ? FontWeight.w800 : FontWeight.w500,
+                    color: i <= status.step ? AppColors.inkOnDark : AppColors.mutedText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (i != _steps.length - 1)
+            Expanded(
+              child: Container(
+                height: 1,
+                margin: const EdgeInsets.only(bottom: 18),
+                color: i < status.step ? AppColors.gold : AppColors.glassDivider,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _EmptyOrders extends StatelessWidget {
+  const _EmptyOrders({this.onBrowse});
+
+  final VoidCallback? onBrowse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const DarkEmptyState(
+          icon: Icons.receipt_long_outlined,
+          title: 'No orders yet',
+          message: 'Check out a cart and the order will appear here, with its '
+              'status updating as the shop prepares it.',
+        ),
+        if (onBrowse != null)
+          Center(
+            child: GestureDetector(
+              onTap: onBrowse,
+              behavior: HitTestBehavior.opaque,
+              child: Semantics(
+                button: true,
+                label: 'Browse shops',
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: Gaps.xl, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: AppColors.gold,
+                    borderRadius: BorderRadius.circular(Corners.chip),
+                  ),
+                  child: Text(
+                    'Browse shops',
+                    style: AppText.caption.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: Gaps.xl),
+        const _LadderPreview(),
+      ],
+    );
+  }
+}
+
+/// Explains the ladder before it can be seen on a real order.
+class _LadderPreview extends StatelessWidget {
+  const _LadderPreview();
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +399,7 @@ class _StatusPreview extends StatelessWidget {
           const SizedBox(height: Gaps.md),
           Row(
             children: <Widget>[
-              for (int i = 0; i < _steps.length; i++) ...<Widget>[
+              for (final OrderStatus step in _Ladder._steps) ...<Widget>[
                 Expanded(
                   child: Column(
                     children: <Widget>[
@@ -138,7 +414,7 @@ class _StatusPreview extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        _steps[i],
+                        step.label,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: AppText.caption.copyWith(
@@ -149,7 +425,7 @@ class _StatusPreview extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (i != _steps.length - 1)
+                if (step != _Ladder._steps.last)
                   Expanded(
                     child: Container(
                       height: 1,
@@ -166,44 +442,48 @@ class _StatusPreview extends StatelessWidget {
   }
 }
 
-/// The one gold action on this screen: the empty state always leaves a way out.
-class _BrowseButton extends StatelessWidget {
-  const _BrowseButton({required this.onTap});
+class _OrdersError extends StatelessWidget {
+  const _OrdersError({required this.message, required this.onRetry});
 
-  final VoidCallback onTap;
+  final String message;
+  final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Browse shops',
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: Gaps.lg, vertical: 11),
-          decoration: BoxDecoration(
-            color: AppColors.gold,
-            borderRadius: BorderRadius.circular(Corners.chip),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                'Browse shops',
-                style: AppText.caption.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
-                ),
-              ),
-              const SizedBox(width: 5),
-              const Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.navy),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        DarkEmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: 'Could not load your orders',
+          message: message,
+        ),
+        Center(
+          child: TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+            child: const Text('Try again'),
           ),
         ),
-      ),
+      ],
+    );
+  }
+}
+
+class _OrdersSkeleton extends StatelessWidget {
+  const _OrdersSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        for (int i = 0; i < 2; i++)
+          Container(
+            height: 150,
+            margin: const EdgeInsets.only(bottom: Gaps.md),
+            decoration: glassSurface(radius: Glass.cardRadius),
+          ),
+      ],
     );
   }
 }

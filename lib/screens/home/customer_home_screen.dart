@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/app_profile.dart';
+import '../../models/cart.dart';
 import '../../models/department.dart';
 import '../../screens/catalogue/storefront_screen.dart';
+import '../../screens/checkout/checkout_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/supabase_bootstrap.dart';
@@ -45,6 +47,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   /// Chosen delivery area; starts from the saved profile and is written back on
   /// every change so it survives a reinstall.
   String? _area;
+
+  /// Bumped whenever an order is placed, so the Orders tab (kept alive by the
+  /// [IndexedStack]) rebuilds and shows the new row instead of a stale list.
+  int _ordersRevision = 0;
 
   @override
   void initState() {
@@ -112,6 +118,32 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
   }
 
+  /// Opens checkout for the current cart. Checkout pops itself when the order is
+  /// placed, so the shell only has to move to the Orders tab and refresh it.
+  Future<void> _openCheckout() async {
+    final Cart cart = CartService.instance.cart;
+    if (cart.isEmpty) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => CheckoutScreen(
+          cart: cart,
+          initialArea: _area,
+          onPlaced: () {
+            if (!mounted) {
+              return;
+            }
+            setState(() {
+              _ordersRevision += 1;
+              _tab = NavTab.orders;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _select(NavTab tab) {
     if (tab == _tab) {
       return;
@@ -148,8 +180,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       key: ValueKey<String>('browse:$_exploreQuery'),
                       initialQuery: _exploreQuery,
                     ),
-                    CartTab(onBrowse: () => _select(NavTab.categories)),
-                    OrdersTab(onBrowse: () => _select(NavTab.categories)),
+                    CartTab(
+                      onBrowse: () => _select(NavTab.categories),
+                      onCheckout: _openCheckout,
+                    ),
+                    OrdersTab(
+                      key: ValueKey<String>('orders:$_ordersRevision'),
+                      onBrowse: () => _select(NavTab.categories),
+                    ),
                     ProfileTab(profile: widget.profile, onSignOut: _signOut),
                   ],
                 ),

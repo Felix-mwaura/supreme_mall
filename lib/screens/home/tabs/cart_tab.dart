@@ -17,13 +17,22 @@ import '../../../services/cart_service.dart';
 /// been agreed yet — and a "Checkout" button that cannot place an order would be
 /// the dead control this project keeps refusing to ship.
 class CartTab extends StatelessWidget {
-  const CartTab({super.key, this.service, this.onBrowse});
+  const CartTab({
+    super.key,
+    this.service,
+    this.onBrowse,
+    this.onCheckout,
+  });
 
   /// Injectable so widget tests never touch the network.
   final CartService? service;
 
   /// Sends the customer back to browse from the empty state.
   final VoidCallback? onBrowse;
+
+  /// Opens checkout. Null in tests and in any surface that has no checkout to
+  /// offer, in which case the panel explains the boundary instead of pretending.
+  final VoidCallback? onCheckout;
 
   CartService get _cart => service ?? CartService.instance;
 
@@ -85,7 +94,7 @@ class CartTab extends StatelessWidget {
                       service: _cart,
                     ),
                   const SizedBox(height: Gaps.sm),
-                  _Totals(cart: cart),
+                  _Totals(cart: cart, onCheckout: onCheckout),
                 ],
               ],
             ),
@@ -342,9 +351,10 @@ class _StepButton extends StatelessWidget {
 
 /// Subtotal, and the honest boundary: checkout is the next milestone.
 class _Totals extends StatelessWidget {
-  const _Totals({required this.cart});
+  const _Totals({required this.cart, this.onCheckout});
 
   final Cart cart;
+  final VoidCallback? onCheckout;
 
   @override
   Widget build(BuildContext context) {
@@ -382,25 +392,55 @@ class _Totals extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Gaps.md),
-          // Not a button: there is no checkout to go to yet, and a gold button
-          // that does nothing is exactly what this project keeps removing.
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.whiteFaint,
-              borderRadius: BorderRadius.circular(Corners.chip),
-              border: Border.all(color: AppColors.glassBorder),
-            ),
-            child: Text(
-              'Checkout opens with the next milestone',
-              style: AppText.caption.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.mutedText,
+          if (onCheckout == null)
+            // No checkout on this surface: say so instead of drawing a button
+            // that cannot place an order.
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.whiteFaint,
+                borderRadius: BorderRadius.circular(Corners.chip),
+                border: Border.all(color: AppColors.glassBorder),
+              ),
+              child: Text(
+                'Checkout is unavailable here',
+                style: AppText.caption.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.mutedText,
+                ),
+              ),
+            )
+          else
+            Semantics(
+              button: true,
+              label: 'Checkout',
+              child: GestureDetector(
+                onTap: onCheckout,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  decoration: BoxDecoration(
+                    color: AppColors.gold,
+                    borderRadius: BorderRadius.circular(Corners.chip),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        'Checkout · ${ksh(cart.subtotal.round())}',
+                        style: AppText.button.copyWith(fontSize: 13.5, color: AppColors.navy),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded, size: 17, color: AppColors.navy),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
