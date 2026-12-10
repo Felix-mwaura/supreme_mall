@@ -29,13 +29,18 @@ void main() {
     expect(find.text('Search shops, food, produce'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
-    // Departments are presented as the services they are (the section label
-    // is upper-cased by the shared DarkSectionLabel).
-    expect(find.text('SERVICES'), findsOneWidget);
+    // Departments are presented as the services they are.
+    expect(find.text('Services'), findsOneWidget);
 
-    // The home feed is a lazy ListView now, so anything below the fold of the
+    // The home feed is a lazy ListView, so anything below the fold of the
     // 800x600 test surface does not exist until it is scrolled into existence.
-    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+    // Scroll to the chip rather than assuming a fixed offset: the feed gains and
+    // loses blocks as the design changes.
+    await tester.scrollUntilVisible(
+      find.text('SOON').first,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('SOON'), findsWidgets);
   });

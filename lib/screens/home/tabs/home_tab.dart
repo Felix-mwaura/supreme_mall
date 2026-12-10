@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_mall/models/catalogue.dart';
 import 'package:supreme_mall/models/department.dart';
 import 'package:supreme_mall/repositories/catalogue_repository.dart';
+import 'package:supreme_mall/services/cart_service.dart';
 import 'package:supreme_mall/screens/catalogue/product_detail_screen.dart';
 import 'package:supreme_mall/screens/catalogue/storefront_screen.dart';
 import 'package:supreme_mall/theme/app_colors.dart';
@@ -11,6 +12,7 @@ import 'package:supreme_mall/theme/design.dart';
 import 'package:supreme_mall/widgets/dark_surface.dart';
 import 'package:supreme_mall/widgets/supreme_search_field.dart';
 import 'package:supreme_mall/widgets/product_card.dart';
+import 'package:supreme_mall/widgets/section_header_dark.dart';
 import 'package:supreme_mall/widgets/supreme_logo.dart';
 
 /// Customer home — Premium Dark Glass.
@@ -32,6 +34,7 @@ class HomeTab extends StatefulWidget {
     this.onPickArea,
     this.onOpenDepartment,
     this.onSearch,
+    this.onOpenCart,
   });
 
   final VoidCallback? onOpenCategories;
@@ -40,6 +43,10 @@ class HomeTab extends StatefulWidget {
   final VoidCallback? onPickArea;
   final ValueChanged<SupremeDepartment>? onOpenDepartment;
   final ValueChanged<String>? onSearch;
+
+  /// Jumps to the Cart tab. Null keeps the shortcut hidden — the header must not
+  /// offer a button that cannot go anywhere.
+  final VoidCallback? onOpenCart;
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -202,15 +209,28 @@ class _HomeTabState extends State<HomeTab> {
                 children: <Widget>[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.md, Gaps.lg, 0),
-                    child: _Header(onBell: _showNotifications),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.xl, Gaps.lg, 0),
-                    child: _Greeting(
-                      firstName: widget.firstName,
+                    child: _Header(
+                      onBell: _showNotifications,
                       area: widget.area,
                       onPickArea: widget.onPickArea,
+                      onOpenCart: widget.onOpenCart,
                     ),
+                  ),
+                  if (widget.firstName != null && widget.firstName!.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.md, Gaps.lg, 0),
+                      child: Text(
+                        'Hi ${widget.firstName!.trim()}',
+                        style: AppText.caption.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                    ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(Gaps.lg, Gaps.md, Gaps.lg, 0),
+                    child: _HeroPanel(),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.lg, Gaps.lg, 0),
@@ -253,7 +273,10 @@ class _HomeTabState extends State<HomeTab> {
                   const SizedBox(height: Gaps.xl),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
-                    child: const DarkSectionLabel(label: 'Services'),
+                    child: const SectionHeaderDark(
+                      title: 'Services',
+                      icon: Icons.grid_view_rounded,
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
@@ -284,10 +307,10 @@ class _HomeTabState extends State<HomeTab> {
                   const SizedBox(height: Gaps.xl),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
-                    child: DarkSectionLabel(
-                      label: 'Near you',
-                      action: 'See all',
-                      actionColor: AppColors.gold,
+                    child: SectionHeaderDark(
+                      title: 'Near you',
+                      icon: Icons.storefront_rounded,
+                      actionLabel: 'See all',
                       onAction: widget.onOpenCategories,
                     ),
                   ),
@@ -300,10 +323,10 @@ class _HomeTabState extends State<HomeTab> {
                   const SizedBox(height: Gaps.xl),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Gaps.lg),
-                    child: DarkSectionLabel(
-                      label: 'Latest listings',
-                      action: 'Browse',
-                      actionColor: AppColors.gold,
+                    child: SectionHeaderDark(
+                      title: 'Latest listings',
+                      icon: Icons.bolt_rounded,
+                      actionLabel: 'Browse',
                       onAction: widget.onOpenCategories,
                     ),
                   ),
@@ -325,91 +348,223 @@ class _HomeTabState extends State<HomeTab> {
 // ---------------------------------------------------------------------------
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onBell});
+  const _Header({
+    required this.onBell,
+    required this.area,
+    required this.onPickArea,
+    required this.onOpenCart,
+  });
 
   final VoidCallback onBell;
+  final String? area;
+  final VoidCallback? onPickArea;
+  final VoidCallback? onOpenCart;
 
   @override
   Widget build(BuildContext context) {
+    final bool hasArea = area != null && area!.trim().isNotEmpty;
+
     return Row(
       children: <Widget>[
         const SupremeLogo(markSize: 34, onDark: true, showCompany: false),
-        const Spacer(),
-        InkWell(
-          onTap: onBell,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: glassSurface(radius: 14),
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              size: 20,
-              color: AppColors.inkOnDark,
+        const SizedBox(width: 10),
+        Expanded(
+          child: InkWell(
+            onTap: onPickArea,
+            borderRadius: BorderRadius.circular(Corners.chip),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.place_outlined, size: 14, color: AppColors.gold),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          'Deliver to',
+                          style: AppText.caption.copyWith(
+                            fontSize: 9.5,
+                            letterSpacing: 0.3,
+                            color: AppColors.mutedText,
+                          ),
+                        ),
+                        Text(
+                          hasArea ? area!.trim() : 'Choose area',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.bodyTight.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                            color: AppColors.inkOnDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: AppColors.mutedText,
+                  ),
+                ],
+              ),
             ),
           ),
+        ),
+        if (onOpenCart != null)
+          ListenableBuilder(
+            listenable: CartService.instance,
+            builder: (BuildContext context, Widget? _) => _HeaderAction(
+              icon: Icons.shopping_basket_outlined,
+              label: 'Cart',
+              onTap: onOpenCart!,
+              badge: CartService.instance.itemCount,
+            ),
+          ),
+        const SizedBox(width: 8),
+        _HeaderAction(
+          icon: Icons.notifications_none_rounded,
+          label: 'Notifications',
+          onTap: onBell,
         ),
       ],
     );
   }
 }
 
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.firstName, required this.area, required this.onPickArea});
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+  });
 
-  final String? firstName;
-  final String? area;
-  final VoidCallback? onPickArea;
-
-  String get _timeOfDay {
-    final int hour = DateTime.now().hour;
-    if (hour < 12) {
-      return 'Good morning';
-    }
-    if (hour < 17) {
-      return 'Good afternoon';
-    }
-    return 'Good evening';
-  }
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
-    final String name = (firstName ?? '').trim();
-    final String head = name.isEmpty ? _timeOfDay : '$_timeOfDay, $name';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(head, style: AppText.display.copyWith(fontSize: 24, color: AppColors.inkOnDark)),
-        const SizedBox(height: 6),
-        InkWell(
-          onTap: onPickArea,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(Icons.place_outlined, size: 14, color: AppColors.gold),
-                const SizedBox(width: 5),
-                Text(
-                  (area == null || area!.isEmpty) ? 'Choose area' : 'Deliver to $area',
-                  style: AppText.caption.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.mutedText,
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Corners.tile),
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: glassSurface(radius: Corners.tile),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: <Widget>[
+              Icon(icon, size: 20, color: AppColors.inkOnDark),
+              if (badge > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      '$badge',
+                      style: AppText.caption.copyWith(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                        color: AppColors.navy,
+                      ),
+                    ),
                   ),
                 ),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 15,
-                  color: AppColors.mutedText,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The brand statement, held to two lines with a soft gold bloom behind it.
+///
+/// No photograph and no numbers: the night-time storefront in the mockups is
+/// concept art, and a delivery count would be invented until orders exist.
+class _HeroPanel extends StatelessWidget {
+  const _HeroPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[AppColors.navyLift, AppColors.deepNavy, AppColors.midnight],
+        ),
+        borderRadius: Corners.heroRadius,
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            right: -50,
+            top: -60,
+            child: Container(
+              width: 170,
+              height: 170,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: <Color>[AppColors.ambientGold, Color(0x00D4A017)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Gaps.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text.rich(
+                  TextSpan(
+                    style: AppText.display.copyWith(fontSize: 21, color: AppColors.inkOnDark),
+                    children: const <TextSpan>[
+                      TextSpan(text: 'One app. Multiple services.\n'),
+                      TextSpan(
+                        text: 'Endless solutions.',
+                        style: TextStyle(color: AppColors.gold),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Shop, eat and get fresh produce delivered from approved shops '
+                  'around you.',
+                  style: AppText.bodyTight.copyWith(
+                    fontSize: 12,
+                    height: 1.45,
+                    color: AppColors.mutedText,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
