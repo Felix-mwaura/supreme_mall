@@ -5,6 +5,7 @@ import '../../models/catalogue.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
 import '../../theme/design.dart';
+import '../../services/cart_service.dart';
 import '../../utils/money.dart';
 import '../../widgets/catalogue_image.dart';
 
@@ -257,21 +258,55 @@ class ProductDetailScreen extends StatelessWidget {
   }
 }
 
-/// The pinned price bar.
+/// The pinned price bar: price, quantity, and the one real action.
 ///
-/// It carries the price — the one thing a customer scrolls back up for — and an
-/// honest line about ordering. There is no quantity stepper or "Add to cart"
-/// here because there is no cart yet; a dead button would be worse than none.
-class _PriceBar extends StatelessWidget {
+/// The action is now genuine — it writes to `public.cart_items`, and the
+/// database refuses the insert when the listing is inactive, out of stock or
+/// sold by an unapproved merchant. Checkout is still the next milestone, so
+/// there is no "Buy now" beside it.
+class _PriceBar extends StatefulWidget {
   const _PriceBar({required this.product, required this.accent});
 
   final CatalogueProduct product;
   final Color accent;
 
   @override
-  Widget build(BuildContext context) {
-    final bool soldOut = !product.inStock;
+  State<_PriceBar> createState() => _PriceBarState();
+}
 
+class _PriceBarState extends State<_PriceBar> {
+  int _quantity = 1;
+  bool _adding = false;
+
+  CatalogueProduct get _product => widget.product;
+  bool get _soldOut => !_product.inStock;
+  int get _ceiling => _product.stockQuantity <= 0 ? 1 : _product.stockQuantity;
+
+  Future<void> _add() async {
+    setState(() => _adding = true);
+    final bool ok = await CartService.instance.add(_product, quantity: _quantity);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _adding = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? '${_quantity == 1 ? _product.name : '$_quantity × ${_product.name}'} added to your cart'
+                : (CartService.instance.error ?? 'Could not add this item.'),
+          ),
+          backgroundColor: ok ? AppColors.deepNavy : const Color(0xFF8E1B12),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -284,49 +319,170 @@ class _PriceBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      ksh(product.price.round()),
-                      style: AppText.price.copyWith(
-                        fontSize: 20,
-                        color: soldOut ? AppColors.mutedText : AppColors.gold,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: <Widget>[
+                            Text(
+                              ksh(_product.price.round() * _quantity),
+                              style: AppText.price.copyWith(
+                                fontSize: 20,
+                                color: _soldOut ? AppColors.mutedText : AppColors.gold,
+                              ),
+                            ),
+                            if (_product.unitLabel != null) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: Text(
+                                  _product.unitLabel!,
+                                  style: AppText.caption.copyWith(
+                                    fontSize: 10,
+                                    color: AppColors.mutedText,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _soldOut ? 'Out of stock' : 'In stock · ${_product.stockQuantity} available',
+                          style: AppText.caption.copyWith(
+                            fontSize: 10,
+                            color: _soldOut ? AppColors.mutedText : AppColors.emerald,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!_soldOut)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.whiteFaint,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          _QtyButton(
+                            icon: Icons.remove_rounded,
+                            label: 'One less',
+                            onTap: _quantity > 1
+                                ? () => setState(() => _quantity -= 1)
+                                : null,
+                          ),
+                          SizedBox(
+                            width: 26,
+                            child: Text(
+                              '$_quantity',
+                              textAlign: TextAlign.center,
+                              style: AppText.caption.copyWith(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.inkOnDark,
+                              ),
+                            ),
+                          ),
+                          _QtyButton(
+                            icon: Icons.add_rounded,
+                            label: 'One more',
+                            onTap: _quantity < _ceiling
+                                ? () => setState(() => _quantity += 1)
+                                : null,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      soldOut ? 'Out of stock' : 'Ordering opens soon',
-                      style: AppText.caption.copyWith(
-                        fontSize: 10,
-                        color: soldOut ? AppColors.mutedText : AppColors.inkMutedOnDark,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: accent.withValues(alpha: 0.32)),
-                ),
-                child: Text(
-                  product.categoryName.isEmpty ? 'Listed' : product.categoryName,
-                  style: AppText.sectionLabel.copyWith(
-                    fontSize: 8.5,
-                    letterSpacing: 0.8,
-                    color: accent,
+              const SizedBox(height: 8),
+              Semantics(
+                button: true,
+                enabled: !_soldOut && !_adding,
+                label: _soldOut ? 'Out of stock' : 'Add to cart',
+                child: GestureDetector(
+                  onTap: _soldOut || _adding ? null : _add,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: double.infinity,
+                    constraints: const BoxConstraints(minHeight: 46),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _soldOut
+                          ? AppColors.whiteFaint
+                          : (_adding
+                              ? AppColors.gold.withValues(alpha: 0.55)
+                              : AppColors.gold),
+                      borderRadius: BorderRadius.circular(Corners.chip),
+                      border: _soldOut ? Border.all(color: AppColors.glassBorder) : null,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          _soldOut ? Icons.remove_shopping_cart_outlined : Icons.add_shopping_cart_rounded,
+                          size: 17,
+                          color: _soldOut ? AppColors.mutedText : AppColors.navy,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _soldOut
+                              ? 'Out of stock'
+                              : (_adding ? 'Adding…' : 'Add to cart'),
+                          style: AppText.button.copyWith(
+                            fontSize: 13,
+                            color: _soldOut ? AppColors.mutedText : AppColors.navy,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: label,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(
+            icon,
+            size: 16,
+            color: onTap == null ? AppColors.mutedText : AppColors.inkOnDark,
           ),
         ),
       ),

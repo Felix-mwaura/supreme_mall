@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../models/catalogue.dart';
 import '../../models/department.dart';
 import '../../repositories/catalogue_repository.dart';
+import '../../services/cart_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
 import '../../widgets/app_button.dart';
@@ -105,6 +106,36 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
         ),
       ),
     );
+  }
+
+  /// Adds to the real cart and says so. No optimistic UI: the snackbar only
+  /// claims the item was added after `cart_items` accepted the row.
+  Future<void> _addToCart(CatalogueProduct product) async {
+    final bool ok = await CartService.instance.add(product);
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? '${product.name} added to your cart'
+                : (CartService.instance.error ?? 'Could not add this item.'),
+          ),
+          backgroundColor: ok ? AppColors.deepNavy : const Color(0xFF8E1B12),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          action: ok
+              ? SnackBarAction(
+                  label: 'View cart',
+                  textColor: AppColors.gold,
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+              : null,
+        ),
+      );
   }
 
   @override
@@ -257,6 +288,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
                             icon: widget.department.icon,
                             showMerchant: widget.merchant == null,
                             onTap: () => _openProduct(product),
+                            onAdd: () => _addToCart(product),
                           );
                         },
                       );
