@@ -4,6 +4,7 @@ import '../../config/app_config.dart';
 import '../../models/account_role.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
+import '../../theme/design.dart';
 import '../../widgets/app_button.dart';
 
 class ResultStep {
@@ -89,7 +90,7 @@ class SignupResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.ivory,
+      backgroundColor: AppColors.midnight,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -116,19 +117,19 @@ class SignupResultScreen extends StatelessWidget {
                 Text(
                   eyebrow.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: AppText.sectionLabel.copyWith(color: AppColors.goldInk),
+                  style: AppText.sectionLabel.copyWith(color: AppColors.gold),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: AppText.screenTitle.copyWith(color: AppColors.navy, height: 1.25),
+                  style: AppText.screenTitle.copyWith(color: AppColors.inkOnDark, height: 1.25),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: AppText.body.copyWith(color: AppColors.charcoal),
+                  style: AppText.body.copyWith(color: AppColors.mutedText),
                 ),
                 if (reference != null) ...<Widget>[
                   const SizedBox(height: 14),
@@ -136,8 +137,9 @@ class SignupResultScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.navySoft,
+                        color: AppColors.whiteFaint,
                         borderRadius: BorderRadius.circular(100),
+                        border: Border.all(color: AppColors.glassBorder),
                       ),
                       child: Text(
                         'REF  $reference',
@@ -145,7 +147,7 @@ class SignupResultScreen extends StatelessWidget {
                           fontSize: 10.5,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
+                          color: AppColors.inkOnDark,
                         ),
                       ),
                     ),
@@ -154,11 +156,7 @@ class SignupResultScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.line),
-                  ),
+                  decoration: glassSurface(radius: 18),
                   child: Column(
                     children: <Widget>[
                       for (int i = 0; i < steps.length; i++)
@@ -174,6 +172,8 @@ class SignupResultScreen extends StatelessWidget {
                 AppButton(
                   label: nextScreen == null ? 'Back to Supreme Mall' : 'Start shopping',
                   icon: Icons.arrow_forward,
+                  background: AppColors.gold,
+                  foreground: AppColors.navy,
                   onPressed: () {
                     if (nextScreen == null) {
                       Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
@@ -202,7 +202,7 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color markerColor = step.done ? AppColors.emerald : AppColors.line;
+    final Color markerColor = step.done ? AppColors.emerald : AppColors.glassBorder;
 
     return IntrinsicHeight(
       child: Row(
@@ -214,7 +214,7 @@ class _StepRow extends StatelessWidget {
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: step.done ? AppColors.emerald : AppColors.white,
+                  color: step.done ? AppColors.emerald : Colors.transparent,
                   shape: BoxShape.circle,
                   border: Border.all(color: markerColor, width: 1.6),
                 ),
@@ -226,14 +226,14 @@ class _StepRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slate,
+                            color: AppColors.inkMutedOnDark,
                           ),
                         ),
                       ),
               ),
               if (!isLast)
                 Expanded(
-                  child: Container(width: 1.6, color: AppColors.line),
+                  child: Container(width: 1.6, color: AppColors.glassDivider),
                 ),
             ],
           ),
@@ -250,7 +250,7 @@ class _StepRow extends StatelessWidget {
                       step.label,
                       style: AppText.bodyTight.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
+                        color: AppColors.inkOnDark,
                         fontSize: 13,
                       ),
                     ),
@@ -259,7 +259,7 @@ class _StepRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       step.detail!,
-                      style: AppText.caption.copyWith(color: AppColors.slate, height: 1.4),
+                      style: AppText.caption.copyWith(color: AppColors.mutedText, height: 1.4),
                     ),
                   ],
                 ],
