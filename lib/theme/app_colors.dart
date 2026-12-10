@@ -50,6 +50,18 @@ class AppColors {
   static const Color inkOnDark = Color(0xFFF2F6FC);
   static const Color inkMutedOnDark = Color(0xFFAFC3DC);
 
+  // --- Premium Dark Glass (owner spec, 2026-12) -----------------------------
+  // Supporting UI tones only. They are the navy family continued downward, not a
+  // second palette: every brand colour above stays exactly as it is, and gold
+  // remains reserved for CTAs, active states and important prices.
+  static const Color midnight = Color(0xFF061A33); // app background
+  static const Color deepNavy = Color(0xFF0A2342); // deep surface
+  static const Color glassBlue = Color(0xFF16416B); // glass card, used translucent
+  static const Color mutedText = Color(0xFFB8C7D9); // secondary text on dark
+  static const Color glassBorder = Color(0x24FFFFFF); // white 14 %
+  static const Color glassDivider = Color(0x1AFFFFFF); // white 10 %
+  static const Color ambientGold = Color(0x1FD4A017); // gold 12 %, light bloom
+
   // Glass navigation
   static const Color glassFill = Color(0xB80B2D5B); // navy @ 72%
   static const Color glassFillDeep = Color(0xE6071E3D); // navy @ 90%

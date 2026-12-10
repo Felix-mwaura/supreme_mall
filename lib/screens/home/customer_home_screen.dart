@@ -7,6 +7,7 @@ import '../../screens/catalogue/storefront_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/supabase_bootstrap.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/design.dart';
 import '../../widgets/area_picker_sheet.dart';
 import '../../widgets/glass_bottom_nav.dart';
 import 'tabs/categories_tab.dart';
@@ -36,7 +37,7 @@ class CustomerHomeScreen extends StatefulWidget {
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   NavTab _tab = NavTab.home;
 
-  /// Query typed on Home, handed to the Explore tab, which owns the real search.
+  /// Query typed on Home, handed to the Categories tab, which owns the search.
   String _exploreQuery = '';
 
   /// Chosen delivery area; starts from the saved profile and is written back on
@@ -92,7 +93,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   /// Home's search field is a doorway with memory: the typed text travels to
-  /// Explore so the customer never has to type it twice.
+  /// Categories so the customer never has to type it twice.
   void _search(String query) {
     setState(() {
       _exploreQuery = query;
@@ -109,49 +110,50 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Home is ivory; the other tabs are still the dark bento screens until
-    // their own milestone, so the status-bar icons have to follow the tab.
-    final bool lightTop = _tab == NavTab.home;
+    // Every surface is dark now, so the status bar is always light-on-dark.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: lightTop ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.ivory,
-        body: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: IndexedStack(
-                index: _tab.index,
-                children: <Widget>[
-                  HomeTab(
-                    firstName: widget.profile?.firstName,
-                    area: _area,
-                    onPickArea: _pickArea,
-                    onOpenDepartment: _openDepartment,
-                    onOpenCategories: () => _select(NavTab.categories),
-                    onSearch: _search,
-                  ),
-                  // Keyed by the query so a search typed on Home is applied when
-                  // the tab changes, without the tab owning shell state.
-                  CategoriesTab(
-                    key: ValueKey<String>('explore:$_exploreQuery'),
-                    initialQuery: _exploreQuery,
-                  ),
-                  OrdersTab(onBrowse: () => _select(NavTab.categories)),
-                  ProfileTab(profile: widget.profile, onSignOut: widget.onSignOut),
-                ],
+        backgroundColor: AppColors.midnight,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: midnightBackground),
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: IndexedStack(
+                  index: _tab.index,
+                  children: <Widget>[
+                    HomeTab(
+                      firstName: widget.profile?.firstName,
+                      area: _area,
+                      onPickArea: _pickArea,
+                      onOpenDepartment: _openDepartment,
+                      onOpenCategories: () => _select(NavTab.categories),
+                      onSearch: _search,
+                    ),
+                    // Keyed by the query so a search typed on Home is applied
+                    // when the tab changes, without the tab owning shell state.
+                    CategoriesTab(
+                      key: ValueKey<String>('browse:$_exploreQuery'),
+                      initialQuery: _exploreQuery,
+                    ),
+                    OrdersTab(onBrowse: () => _select(NavTab.categories)),
+                    ProfileTab(profile: widget.profile, onSignOut: widget.onSignOut),
+                  ],
+                ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: GlassBottomNav(
-                currentTab: _tab,
-                onTabSelected: _select,
-                badges: const <NavTab, int>{NavTab.orders: 1},
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: GlassBottomNav(
+                  currentTab: _tab,
+                  onTabSelected: _select,
+                  badges: const <NavTab, int>{NavTab.orders: 1},
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

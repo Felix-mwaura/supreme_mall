@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/department.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import '../theme/design.dart';
 import '../widgets/department_pill.dart';
 import '../widgets/role_option_card.dart';
 import '../widgets/supreme_logo.dart';
@@ -29,76 +30,79 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.ivory,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const _WelcomeHero(),
-            Transform.translate(
-              offset: const Offset(0, -34),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _AccountCard(
-                      onCustomer: () => _open(context, const CustomerSignupScreen()),
-                      onBusiness: () => _open(context, const BusinessSignupScreen()),
-                    ),
-                    const SizedBox(height: 14),
-                    const _VerificationNote(),
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Text(
-                          'Already have an account?',
-                          style: AppText.caption.copyWith(color: AppColors.charcoal),
-                        ),
-                        const SizedBox(width: 4),
-                        TextButton(
-                          onPressed: () => _open(context, const SignInScreen()),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            foregroundColor: AppColors.navy,
-                            textStyle: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                            ),
+      backgroundColor: AppColors.midnight,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: midnightBackground),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const _WelcomeHero(),
+              Transform.translate(
+                offset: const Offset(0, -34),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _AccountCard(
+                        onCustomer: () => _open(context, const CustomerSignupScreen()),
+                        onBusiness: () => _open(context, const BusinessSignupScreen()),
+                      ),
+                      const SizedBox(height: 14),
+                      const _VerificationNote(),
+                      const SizedBox(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Text(
+                            'Already have an account?',
+                            style: AppText.caption.copyWith(color: AppColors.mutedText),
                           ),
-                          child: const Text('Sign in'),
+                          const SizedBox(width: 4),
+                          TextButton(
+                            onPressed: () => _open(context, const SignInScreen()),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              foregroundColor: AppColors.gold,
+                              textStyle: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Text('Sign in'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'By continuing you agree to our Terms of Service\nand Privacy Policy.',
+                        textAlign: TextAlign.center,
+                        style: AppText.caption.copyWith(
+                          color: AppColors.mutedText,
+                          height: 1.5,
+                          fontSize: 11,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'By continuing you agree to our Terms of Service\nand Privacy Policy.',
-                      textAlign: TextAlign.center,
-                      style: AppText.caption.copyWith(
-                        color: AppColors.slate,
-                        height: 1.5,
-                        fontSize: 11,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'SUPREME SOLUTIONS LTD · NYERI, KENYA',
-                      textAlign: TextAlign.center,
-                      style: AppText.caption.copyWith(
-                        color: AppColors.slate,
-                        fontSize: 9.5,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: 8),
+                      Text(
+                        'SUPREME SOLUTIONS LTD · NYERI, KENYA',
+                        textAlign: TextAlign.center,
+                        style: AppText.caption.copyWith(
+                          color: AppColors.mutedText,
+                          fontSize: 9.5,
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 26),
-                  ],
+                      const SizedBox(height: 26),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -247,18 +251,7 @@ class _AccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x140B2D5B),
-            blurRadius: 26,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: glassSurface(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -267,21 +260,22 @@ class _AccountCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Create your account',
-                  style: AppText.screenTitle.copyWith(fontSize: 20, color: AppColors.navy),
+                  style: AppText.screenTitle.copyWith(fontSize: 20, color: AppColors.inkOnDark),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.goldSoft,
+                  color: AppColors.gold.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
                 ),
                 child: Text(
                   'FREE',
                   style: AppText.sectionLabel.copyWith(
                     fontSize: 9.5,
                     letterSpacing: 1.0,
-                    color: AppColors.goldInk,
+                    color: AppColors.gold,
                   ),
                 ),
               ),
@@ -290,17 +284,16 @@ class _AccountCard extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             'Choose how you want to use Supreme Mall.',
-            style: AppText.bodyTight.copyWith(color: AppColors.charcoal),
+            style: AppText.bodyTight.copyWith(color: AppColors.mutedText),
           ),
           const SizedBox(height: 18),
           RoleOptionCard(
             title: 'Sign up as a customer',
             description: 'Order groceries, meals and fresh produce, and follow every delivery.',
             icon: Icons.shopping_bag_outlined,
-            accent: AppColors.navySoft,
+            accent: AppColors.sky,
             buttonLabel: 'Create customer account',
-            buttonBackground: AppColors.navy,
-            buttonForeground: AppColors.white,
+            primary: true,
             onPressed: onCustomer,
           ),
           const SizedBox(height: 14),
@@ -308,10 +301,8 @@ class _AccountCard extends StatelessWidget {
             title: 'Sign up as a business',
             description: 'List your shop, restaurant or produce stall and start receiving orders.',
             icon: Icons.storefront_outlined,
-            accent: AppColors.goldSoft,
+            accent: AppColors.gold,
             buttonLabel: 'Register my business',
-            buttonBackground: AppColors.gold,
-            buttonForeground: AppColors.navy,
             onPressed: onBusiness,
           ),
         ],
@@ -328,8 +319,9 @@ class _VerificationNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.emeraldSoft,
+        color: AppColors.emerald.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.emerald.withValues(alpha: 0.30)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +331,7 @@ class _VerificationNote extends StatelessWidget {
           Expanded(
             child: Text(
               'Every business is verified by Supreme Solutions Ltd before it can accept orders.',
-              style: AppText.caption.copyWith(color: AppColors.charcoal, height: 1.45),
+              style: AppText.caption.copyWith(color: AppColors.inkOnDark, height: 1.45),
             ),
           ),
         ],
