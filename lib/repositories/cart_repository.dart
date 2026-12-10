@@ -68,7 +68,7 @@ class CartRepository {
     if (client == null || uid == null) {
       throw const CartFailure('Sign in to use the cart.');
     }
-    final int step = quantity.clamp(1, 99);
+    final int step = quantity.clamp(1, 99).toInt();
     try {
       final Map<String, dynamic>? existing = await client
           .from('cart_items')
@@ -81,14 +81,14 @@ class CartRepository {
         await client.from('cart_items').insert(<String, dynamic>{
           'customer_id': uid,
           'product_id': product.id,
-          'quantity': step.clamp(1, product.stockQuantity.clamp(1, 99)),
+          'quantity': step.clamp(1, product.stockQuantity.clamp(1, 99)).toInt(),
         });
         return;
       }
 
       final int current = (existing['quantity'] as num?)?.toInt() ?? 1;
       final int ceiling = product.stockQuantity <= 0 ? 99 : product.stockQuantity;
-      final int next = (current + step).clamp(1, ceiling.clamp(1, 99));
+      final int next = (current + step).clamp(1, ceiling.clamp(1, 99)).toInt();
       if (next == current) {
         return;
       }
@@ -107,7 +107,7 @@ class CartRepository {
     if (client == null) {
       throw const CartFailure('Sign in to use the cart.');
     }
-    final int value = quantity.clamp(1, 99);
+    final int value = quantity.clamp(1, 99).toInt();
     try {
       await client
           .from('cart_items')
