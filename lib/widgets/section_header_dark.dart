@@ -15,6 +15,8 @@ class SectionHeaderDark extends StatelessWidget {
     super.key,
     required this.title,
     this.icon,
+    this.iconColor = AppColors.gold,
+    this.trailing,
     this.actionLabel,
     this.onAction,
     this.padding = EdgeInsets.zero,
@@ -22,6 +24,13 @@ class SectionHeaderDark extends StatelessWidget {
 
   final String title;
   final IconData? icon;
+
+  /// Departments keep their own accent on the glyph; gold is the default so a
+  /// plain section still matches the reference.
+  final Color iconColor;
+
+  /// A small counter or state chip on the right, before the action.
+  final Widget? trailing;
   final String? actionLabel;
   final VoidCallback? onAction;
   final EdgeInsets padding;
@@ -44,7 +53,7 @@ class SectionHeaderDark extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 15, color: AppColors.gold),
+            Icon(icon, size: 15, color: iconColor),
             const SizedBox(width: 6),
           ],
           Expanded(
@@ -55,6 +64,7 @@ class SectionHeaderDark extends StatelessWidget {
               style: AppText.sectionHeading,
             ),
           ),
+          if (trailing != null) trailing!,
           if (hasAction)
             TextButton(
               onPressed: onAction,

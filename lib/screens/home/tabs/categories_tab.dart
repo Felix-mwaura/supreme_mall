@@ -272,25 +272,19 @@ class _CategoriesTabState extends State<CategoriesTab> {
 
     return <Widget>[
       Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 8),
-        child: Row(
-          children: <Widget>[
-            Icon(department.icon, size: 14, color: department.accent),
-            const SizedBox(width: 7),
-            Text(
-              department.shortName.toUpperCase(),
-              style: AppText.sectionLabel.copyWith(
-                fontSize: 9,
-                letterSpacing: 1,
-                color: department.accent,
-              ),
+        padding: const EdgeInsets.only(top: Gaps.lg, bottom: Gaps.sm),
+        child: SectionHeaderDark(
+          title: department.shortName,
+          icon: department.icon,
+          iconColor: department.accent,
+          trailing: Text(
+            '${inDepartment.length}',
+            style: AppText.caption.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkMutedOnDark,
             ),
-            const Spacer(),
-            Text(
-              '${inDepartment.length}',
-              style: AppText.caption.copyWith(fontSize: 9.5, color: AppColors.inkMutedOnDark),
-            ),
-          ],
+          ),
         ),
       ),
       for (final MerchantSummary merchant in inDepartment) ...<Widget>[

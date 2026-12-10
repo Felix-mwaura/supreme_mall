@@ -569,9 +569,12 @@ class _HeroPanel extends StatelessWidget {
   }
 }
 
-/// The three live services. Each carries its own service colour — sky for
-/// Shopping, gold for Food, emerald for Fresh — because the brief defines those
-/// identities and customers learn them.
+/// The three live services, in the bento the reference uses: Shopping and Food
+/// side by side, Fresh full width underneath.
+///
+/// Each keeps its own service colour — sky for Shopping, gold for Food, emerald
+/// for Fresh — because the brief defines those identities and customers learn
+/// them. The count is real: approved merchants that sell in that department.
 class _ServiceGrid extends StatelessWidget {
   const _ServiceGrid({
     required this.departments,
@@ -588,16 +591,51 @@ class _ServiceGrid extends StatelessWidget {
   int _countFor(SupremeDepartment department) =>
       merchants.where((MerchantSummary m) => m.sellsIn(department.id)).length;
 
+  String? _subtitleFor(SupremeDepartment department) {
+    if (loading) {
+      return department.tagline;
+    }
+    final int shops = _countFor(department);
+    return '${shops == 0 ? 'No' : shops} ${shops == 1 ? 'shop' : 'shops'} nearby';
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (departments.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final List<SupremeDepartment> pair = departments.take(2).toList(growable: false);
+    final List<SupremeDepartment> wide = departments.skip(2).toList(growable: false);
+
     return Column(
       children: <Widget>[
-        for (int i = 0; i < departments.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(height: Gaps.md),
-          _ServiceCard(
-            department: departments[i],
-            shops: loading ? null : _countFor(departments[i]),
-            onTap: () => onOpen(departments[i]),
+        if (pair.isNotEmpty)
+          // IntrinsicHeight so the two tiles share a height even when one
+          // subtitle wraps and the other does not.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (int i = 0; i < pair.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: Gaps.md),
+                  Expanded(
+                    child: _ServiceTile(
+                      department: pair[i],
+                      subtitle: _subtitleFor(pair[i]),
+                      onTap: () => onOpen(pair[i]),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        for (final SupremeDepartment department in wide) ...<Widget>[
+          const SizedBox(height: Gaps.md),
+          _ServiceWideTile(
+            department: department,
+            subtitle: _subtitleFor(department),
+            onTap: () => onOpen(department),
           ),
         ],
       ],
@@ -605,17 +643,44 @@ class _ServiceGrid extends StatelessWidget {
   }
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.department, required this.shops, required this.onTap});
+/// Department glyph in its own tinted tile — the app-wide fallback whenever a
+/// merchant has no logo, because the schema has no logo column.
+class _ServiceGlyph extends StatelessWidget {
+  const _ServiceGlyph({required this.department, this.size = 38});
 
   final SupremeDepartment department;
-  final int? shops;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: department.accent.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: department.accent.withValues(alpha: 0.35)),
+      ),
+      child: Icon(department.icon, size: size * 0.48, color: department.accent),
+    );
+  }
+}
+
+/// Half-width bento tile (Shopping, Food).
+class _ServiceTile extends StatelessWidget {
+  const _ServiceTile({
+    required this.department,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final SupremeDepartment department;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final bool hasCount = shops != null;
-
     return Semantics(
       button: true,
       label: '${department.name}. ${department.tagline}',
@@ -624,45 +689,116 @@ class _ServiceCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.all(Gaps.lg),
-          decoration: glassSurface(radius: Glass.cardRadius),
+          decoration: glassSurface(radius: Corners.card),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  _ServiceGlyph(department: department),
+                  const Spacer(),
+                  const Icon(
+                    Icons.arrow_outward_rounded,
+                    size: 15,
+                    color: AppColors.mutedText,
+                  ),
+                ],
+              ),
+              const SizedBox(height: Gaps.md),
+              Text(
+                department.shortName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.cardTitle.copyWith(
+                  fontSize: 14.5,
+                  color: AppColors.inkOnDark,
+                ),
+              ),
+              if (subtitle != null) ...<Widget>[
+                const SizedBox(height: 3),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(
+                    fontSize: 10.5,
+                    color: AppColors.mutedText,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width bento tile (Fresh), tinted by its own accent.
+class _ServiceWideTile extends StatelessWidget {
+  const _ServiceWideTile({
+    required this.department,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final SupremeDepartment department;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '${department.name}. ${department.tagline}',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.all(Gaps.lg),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                department.accent.withValues(alpha: 0.26),
+                AppColors.deepNavy.withValues(alpha: 0.92),
+              ],
+            ),
+            borderRadius: Corners.cardRadius,
+            border: Border.all(color: department.accent.withValues(alpha: 0.3)),
+          ),
           child: Row(
             children: <Widget>[
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: department.accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: department.accent.withValues(alpha: 0.35)),
-                ),
-                child: Icon(department.icon, size: 22, color: department.accent),
-              ),
+              _ServiceGlyph(department: department, size: 44),
               const SizedBox(width: Gaps.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
                       department.shortName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppText.cardTitle.copyWith(
-                        fontSize: 15,
+                        fontSize: 15.5,
                         color: AppColors.inkOnDark,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      hasCount
-                          ? '${shops == 0 ? 'No' : shops} '
-                              '${shops == 1 ? 'shop' : 'shops'} nearby'
-                          : department.tagline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(
-                        fontSize: 11,
-                        color: AppColors.mutedText,
+                    if (subtitle != null) ...<Widget>[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 11,
+                          color: AppColors.mutedText,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
