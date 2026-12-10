@@ -15,9 +15,10 @@ import '../../widgets/catalogue_image.dart';
 /// ratings, calories, preparation times or variant options, because the product
 /// model has none of those fields yet.
 ///
-/// There is deliberately no "Add to cart" action: cart and checkout are the
-/// next milestone, and a button that cannot add to a real cart would be the
-/// fake control this project is avoiding.
+/// The action writes to a real cart (`public.cart_items`) and the database
+/// refuses it when the listing is inactive, out of stock or sold by an
+/// unapproved merchant. There is no rating row, no wishlist and no "Buy now":
+/// the schema has no table behind any of them.
 class ProductDetailScreen extends StatelessWidget {
   const ProductDetailScreen({
     super.key,
@@ -147,7 +148,7 @@ class ProductDetailScreen extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           ksh(product.price.round()),
-                          style: AppText.display.copyWith(fontSize: 26, color: AppColors.gold),
+                          style: AppText.display.copyWith(fontSize: 26, color: AppColors.inkOnDark),
                         ),
                         if (product.unitLabel != null) ...<Widget>[
                           const SizedBox(width: 7),
@@ -237,8 +238,8 @@ class ProductDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Checkout is not open yet. Browsing is live; ordering arrives with the '
-                      'cart and checkout milestone.',
+                      'Payment is on delivery. Placing the order sends it straight to '
+                      'the shop, and its status stays visible on the Orders tab.',
                       textAlign: TextAlign.center,
                       style: AppText.caption.copyWith(
                         fontSize: 10,
