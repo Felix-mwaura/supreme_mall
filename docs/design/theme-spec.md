@@ -38,15 +38,37 @@ new red/orange, and any second gold.
 - One exception carried over: an *ornamental* hairline divider may sit between
   sections, but no diamond motif.
 
-## 3. Surfaces and depth
+## 3. Surfaces and depth — 3D smoked-glass cards
+
+Owner direction: cards are *3D and slightly transparent*, and the gold outline is
+present but barely there.
+
+The card is built from four layers, in this order:
+
+1. **Fill** — translucent smoked navy, not white glass: a vertical gradient from
+   `surface #0F2E52` at ~92 % to `#0B2540`, with a 6–8 % white overlay at the top
+   so light appears to land on it. It must stay dark; grey plastic is a failure.
+2. **Gold hairline** — `Border.all(color: Color(0x33D4A017))`, i.e. **gold at 20 %**.
+   This is the "slightly there" outline. Bright gold borders are banned.
+3. **Top edge highlight** — a 1 dp `Color(0x1FFFFFFF)` line inside the top edge
+   (white 12 %), clipped to the card radius. This is what sells the 3D lift.
+4. **Lift shadow** — `BoxShadow(color: Color(0x8C041023), blurRadius: 24,
+   offset: Offset(0, 10), spreadRadius: -6)`: navy-black, not grey, and only under
+   cards that should float. Flat list rows get no shadow.
+
+Image wells inside cards: `canvas #071E3D` fill, 14 dp radius, the same 1 dp top
+highlight, photo or gold monogram centred.
+
+Press feedback: scale to 0.98 and raise the highlight for 140 ms (`Motion.fast`).
+
+**Transparency must not cost performance.** Real `BackdropFilter` blur behind six
+or more cards is the single most expensive thing on a mid-range GPU, so the glass
+is *simulated* — translucent fill, edge highlight, soft shadow — with no blur. The
+one place a real blur may stay is the floating navigation bar, where a single
+element passes over scrolling content. If in doubt, drop it there too.
 
 - One vertical gradient for the whole app: `canvas` → `canvasDeep`. Never a
   gradient per card.
-- Cards are `surface` with a **1 dp gold hairline at low opacity** (≈ 35–50 %),
-  never a grey border.
-- **No drop shadows on dark.** Depth comes from the hairline and the surface
-  step. Shadows are reserved for elements floating over content (the nav bar,
-  bottom sheets) and use navy-tinted shadows on light surfaces only.
 
 ## 4. Type
 
@@ -95,6 +117,8 @@ frosted navigation it replaces. No shadows on dark surfaces. Clipping is limited
 
 ## 10. Artefacts
 
-`docs/design/theme-navy-gold/` — `01-home.png`, `02-product.png`, `03-merchant.png`.
+`docs/design/theme-navy-gold/` — `01-home.png`, `02-product.png`, `03-merchant.png` (flat cards), and the current
+glass-card set `04-home-glass-cards.png`, `05-grid-glass-cards.png`,
+`06-merchant-glass.png`.
 Earlier explorations kept for reference only: `direction-*.png`, `flow/`,
 `theme-octagon/` (rejected geometry).
