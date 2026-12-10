@@ -179,7 +179,8 @@ class ProductDetailScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '${product.discountPercent}% off the previous price',
+                          'Save ${ksh((product.compareAtPrice! - product.price).round())} · '
+                              '${product.discountPercent}% off the previous price',
                           style: AppText.caption.copyWith(
                             fontSize: 10.5,
                             color: AppColors.emerald,

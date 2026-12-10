@@ -29,7 +29,7 @@ and stop for review at the end of each milestone.
 | Screen | File | Notes |
 | --- | --- | --- |
 | Home | `lib/screens/welcome_screen.dart` | Brand hero, the seven department pills (Phase 1 live / later-phase "soon"), and the two account paths: **Sign up as a customer** and **Sign up as a business** |
-| Customer shell | `lib/screens/home/customer_home_screen.dart` | Frosted glass nav over an `IndexedStack` of four tabs; each tab keeps its own scroll position |
+| Customer shell | `lib/screens/home/customer_home_screen.dart` | Floating glass nav over an `IndexedStack` of five tabs; each tab keeps its own scroll position |
 | Home tab | `lib/screens/home/tabs/home_tab.dart` | "Bento" grid: hero Shopping + medium Food/Fresh + four "soon" tiles, active order card, nearby merchants |
 | Categories tab | `lib/screens/home/tabs/categories_tab.dart` | Directory of businesses grouped by department, search + filter chips, "coming soon" block |
 | Orders tab | `lib/screens/home/tabs/orders_tab.dart` | Active order with a Received → Preparing → On the way → Delivered ladder, plus history |
@@ -52,12 +52,25 @@ and stop for review at the end of each milestone.
 | Screen | File | Notes |
 | --- | --- | --- |
 | Storefront | `lib/screens/catalogue/storefront_screen.dart` | One widget per department: branded header, area, rounded search (320 ms debounce), category chips, responsive grid, pull to refresh, loading / empty / error states |
-| Product detail | `lib/screens/catalogue/product_detail_screen.dart` | Photo, merchant, price with real previous price, unit, availability, description. No cart action — that is Milestone 4 |
+| Product detail | `lib/screens/catalogue/product_detail_screen.dart` | Photo, merchant, price with real previous price, unit, availability, description, and the real add-to-cart action |
 | Merchant directory | `lib/screens/home/tabs/categories_tab.dart` | Rewritten: real approved merchants grouped by department, search, department chips, "coming later" departments kept visibly separate |
 | Home "Near you" | `lib/screens/home/tabs/home_tab.dart` | Live merchants split by department; tiles open their storefront; area chip edits the saved area |
 
-Catalogue reads live in `lib/repositories/catalogue_repository.dart`; nothing in the
-catalogue UI touches `demo_data.dart` any more (only sample orders do, until Milestone 4).
+**Milestone 7 — photo-first redesign.**
+
+| Surface | Notes |
+| --- | --- |
+| Product cards | Photo full-bleed to the card's own top corners, circular gold add, one badge from real data only (a stored previous price or zero stock), biggest text is the price, name muted beneath |
+| Home | Deliver-to header with the real area and real cart count, brand hero panel, Shopping + Food side by side with Fresh full width, gold-bar section headers, live-order strip that appears only when a real order exists |
+| Browse | Merchants grouped under the same header with the department accent and a real count |
+| Product detail | Ivory price to match the card, gold call to action, pay-on-delivery copy |
+
+No ratings, reviews, wishlist, "Best seller" or promotions are drawn: there is no
+table behind any of them. Full detail:
+[`docs/milestone-7-redesign-report.md`](docs/milestone-7-redesign-report.md).
+
+Catalogue reads live in `lib/repositories/catalogue_repository.dart`; no screen
+falls back to sample data any more — there is no `demo_data.dart` left.
 Full detail: [`docs/milestone-3-report.md`](docs/milestone-3-report.md).
 
 Data access lives in `lib/services/auth_service.dart` (auth + profile + own business),
@@ -191,7 +204,7 @@ cd design_preview && python3 -m http.server 3000
 - Merchants cannot upload product photos yet (needs the merchant dashboard and a
   Storage bucket), so listings show a department-tinted placeholder. `image_url` is
   already read, with fade-in and a broken-image fallback.
-- Orders still render sample data from `lib/data/demo_data.dart`.
+- Orders are real: `orders` / `order_items` written by `place_order`, read back per customer.
 - No ratings or reviews: there is no data model for them, so none are displayed.
 - The storefront loads a single page of 40 listings; the repository is paginated
   (`limit`/`offset`) and "load more" arrives with real volume.
