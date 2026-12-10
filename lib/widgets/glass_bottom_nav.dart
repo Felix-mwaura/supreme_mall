@@ -8,11 +8,11 @@ import '../theme/design.dart';
 
 /// Tab order must match the shell's [IndexedStack] children.
 ///
-/// `cart` returns as the centre tab with the cart/checkout milestone — it needs
-/// the orders database, so it is deliberately absent rather than shipped as a
-/// dead destination. `categories` is surfaced to customers as "Categories": it
-/// is the merchant directory, and the label says exactly that.
-enum NavTab { home, categories, orders, profile }
+/// `cart` sits in the centre because it is reached from every other tab, and it
+/// carries a live badge counting real `cart_items` rows. `categories` is
+/// surfaced to customers as "Categories": it is the merchant directory, and the
+/// label says exactly that.
+enum NavTab { home, categories, cart, orders, profile }
 
 /// Floating ivory-glass bottom navigation.
 ///
@@ -43,6 +43,7 @@ class GlassBottomNav extends StatelessWidget {
   static const List<_TabSpec> _tabs = <_TabSpec>[
     _TabSpec(NavTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
     _TabSpec(NavTab.categories, 'Categories', Icons.grid_view_outlined, Icons.grid_view_rounded),
+    _TabSpec(NavTab.cart, 'Cart', Icons.shopping_basket_outlined, Icons.shopping_basket_rounded),
     _TabSpec(NavTab.orders, 'Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
     _TabSpec(NavTab.profile, 'Profile', Icons.person_outline_rounded, Icons.person_rounded),
   ];

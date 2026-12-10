@@ -67,3 +67,43 @@ where b.owner_id = '60000000-0000-4000-8000-000000000002'
     select 1 from public.products existing
     where existing.name = p.name and existing.business_id = b.id
   );
+
+-- ============================================================================
+-- DEMO PHOTOS — TEMPORARY. REMOVE BEFORE GO-LIVE.
+-- ============================================================================
+-- Real merchants upload their own photos to Storage; nothing here touches a
+-- listing a real business created. These are generated placeholder photographs
+-- committed under `supabase/seed-assets/` and served from the public repository
+-- so the demo catalogue looks complete while the app is being reviewed.
+--
+-- They are deliberately applied by product NAME, so re-running this file is
+-- idempotent and the rows inserted above get a photo on the second run too.
+--
+-- To remove them (see `remove_demo_images.sql`):
+--   update public.products set image_url = null
+--    where image_url like 'https://raw.githubusercontent.com/Felix-mwaura/supreme_mall/%';
+-- ============================================================================
+
+update public.products p
+   set image_url = 'https://raw.githubusercontent.com/Felix-mwaura/supreme_mall/main/supabase/seed-assets/' || v.url
+  from (values
+    ('Unga wa Dola 2kg',     'groceries-staples.jpg'),
+    ('Pishori rice 2kg',     'groceries-staples.jpg'),
+    ('Cooking oil 1L',       'groceries-staples.jpg'),
+    ('Bar soap 800g',        'household-soap.jpg'),
+    ('Soda 500ml',           'beverages-soda.jpg'),
+    ('Toothpaste 100ml',     'toiletries-toothpaste.jpg'),
+    ('Full breakfast',       'food-breakfast.jpg'),
+    ('Beef stew with rice',  'food-beef-stew.jpg'),
+    ('Chicken biryani',      'food-biryani.jpg'),
+    ('Mandazi (4 pieces)',   'food-mandazi.jpg'),
+    ('Passion juice 500ml',  'drinks-juice.jpg'),
+    ('Tomatoes',             'fresh-tomatoes.jpg')
+  ) as v(product_name, url)
+ where p.name = v.product_name
+   and p.image_url is null
+   and exists (
+     select 1 from public.businesses b
+     where b.id = p.business_id
+       and b.owner_id = '60000000-0000-4000-8000-000000000002'
+   );

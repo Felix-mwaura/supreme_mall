@@ -2,25 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/app_profile.dart';
+import '../../models/cart.dart';
 import '../../models/department.dart';
 import '../../screens/catalogue/storefront_screen.dart';
+import '../../screens/checkout/checkout_screen.dart';
 import '../../services/auth_service.dart';
+import '../../services/cart_service.dart';
 import '../../services/supabase_bootstrap.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/design.dart';
 import '../../widgets/area_picker_sheet.dart';
 import '../../widgets/glass_bottom_nav.dart';
+import 'tabs/cart_tab.dart';
 import 'tabs/categories_tab.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/orders_tab.dart';
 import 'tabs/profile_tab.dart';
 
-/// The signed-in customer shell: four tabs behind a frosted bottom navigation.
+/// The signed-in customer shell: five tabs behind a frosted bottom navigation.
 ///
 /// Each tab is a real screen with its own scroll position, kept alive by an
-/// [IndexedStack] so switching tabs never resets what the user was doing.
-/// The cart tab is intentionally missing — it needs the orders database, so it
-/// lands with the cart/checkout milestone (see [NavTab]).
+/// [IndexedStack] so switching tabs never resets what the user was doing. The
+/// cart tab carries a live count of `cart_items`, so the badge is the real
+/// number of items waiting rather than a decorative dot.
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({super.key, this.profile, this.onSignOut});
 
@@ -44,10 +48,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   /// every change so it survives a reinstall.
   String? _area;
 
+  /// Bumped whenever an order is placed, so the Orders tab (kept alive by the
+  /// [IndexedStack]) rebuilds and shows the new row instead of a stale list.
+  int _ordersRevision = 0;
+
   @override
   void initState() {
     super.initState();
     _area = widget.profile?.deliveryArea;
+    // Reads this customer's rows from `cart_items`; a no-op signed out.
+    CartService.instance.load();
+  }
+
+  /// Signing out must not leave the next person's screen showing the previous
+  /// customer's basket, so local cart state is dropped before the session ends.
+  Future<void> _signOut() async {
+    CartService.instance.reset();
+    await widget.onSignOut?.call();
   }
 
   Future<void> _pickArea() async {
@@ -101,6 +118,32 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
   }
 
+  /// Opens checkout for the current cart. Checkout pops itself when the order is
+  /// placed, so the shell only has to move to the Orders tab and refresh it.
+  Future<void> _openCheckout() async {
+    final Cart cart = CartService.instance.cart;
+    if (cart.isEmpty) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => CheckoutScreen(
+          cart: cart,
+          initialArea: _area,
+          onPlaced: () {
+            if (!mounted) {
+              return;
+            }
+            setState(() {
+              _ordersRevision += 1;
+              _tab = NavTab.orders;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _select(NavTab tab) {
     if (tab == _tab) {
       return;
@@ -137,8 +180,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       key: ValueKey<String>('browse:$_exploreQuery'),
                       initialQuery: _exploreQuery,
                     ),
-                    OrdersTab(onBrowse: () => _select(NavTab.categories)),
-                    ProfileTab(profile: widget.profile, onSignOut: widget.onSignOut),
+                    CartTab(
+                      onBrowse: () => _select(NavTab.categories),
+                      onCheckout: _openCheckout,
+                    ),
+                    OrdersTab(
+                      key: ValueKey<String>('orders:$_ordersRevision'),
+                      onBrowse: () => _select(NavTab.categories),
+                    ),
+                    ProfileTab(profile: widget.profile, onSignOut: _signOut),
                   ],
                 ),
               ),
@@ -146,10 +196,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: GlassBottomNav(
-                  currentTab: _tab,
-                  onTabSelected: _select,
-                  badges: const <NavTab, int>{NavTab.orders: 1},
+                // Only the cart can carry a badge: it is the one number the app
+                // actually knows. Orders has no badge because there are no
+                // orders to count yet.
+                child: ListenableBuilder(
+                  listenable: CartService.instance,
+                  builder: (BuildContext context, Widget? _) => GlassBottomNav(
+                    currentTab: _tab,
+                    onTabSelected: _select,
+                    badges: <NavTab, int>{
+                      if (CartService.instance.itemCount > 0)
+                        NavTab.cart: CartService.instance.itemCount,
+                    },
+                  ),
                 ),
               ),
             ],

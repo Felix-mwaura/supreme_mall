@@ -154,13 +154,16 @@ void main() {
     expect(find.text('Browse'), findsOneWidget);
   });
 
-  testWidgets('cart tab is not part of the shell yet', (WidgetTester tester) async {
+  testWidgets('the cart is part of the shell, empty until something is added', (
+    WidgetTester tester,
+  ) async {
     await pumpShell(tester);
 
-    expect(
-      find.descendant(of: find.byType(GlassBottomNav), matching: find.text('Cart')),
-      findsNothing,
-    );
-    expect(NavTab.values.length, 4);
+    // The centre tab exists because `cart_items` now exists; no Supabase in
+    // tests, so it opens honestly empty rather than showing invented items.
+    await tapTab(tester, 'Cart');
+    expect(currentTab(tester), NavTab.cart);
+    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(NavTab.values.length, 5);
   });
 }

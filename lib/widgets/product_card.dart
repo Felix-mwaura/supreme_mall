@@ -41,6 +41,8 @@ class ProductCard extends StatelessWidget {
     this.icon = Icons.shopping_bag_outlined,
     this.showMerchant = true,
     this.variant = ProductCardVariant.standard,
+    this.onAdd,
+    this.adding = false,
   });
 
   final CatalogueProduct product;
@@ -49,6 +51,14 @@ class ProductCard extends StatelessWidget {
   final IconData icon;
   final bool showMerchant;
   final ProductCardVariant variant;
+
+  /// Adds this product to the real cart. Null hides the control entirely —
+  /// a cart button that cannot reach `cart_items` must not be drawn.
+  final VoidCallback? onAdd;
+
+  /// True while the add is in flight, so the button can show progress instead
+  /// of accepting a second tap.
+  final bool adding;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +123,13 @@ class _StandardCard extends StatelessWidget {
                 ],
                 const Spacer(),
                 const SizedBox(height: 7),
-                _PriceRow(product: product, size: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Expanded(child: _PriceRow(product: product, size: 14)),
+                    _AddButton(card: card),
+                  ],
+                ),
               ],
             ),
           ),
@@ -184,6 +200,8 @@ class _FeaturedCard extends StatelessWidget {
                       Row(
                         children: <Widget>[
                           const _OpenChip(),
+                          const SizedBox(width: 8),
+                          _AddButton(card: card, size: 34),
                         ],
                       ),
                     ],
@@ -310,7 +328,10 @@ class _HorizontalCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.mutedText),
+                if (card.onAdd != null && !card.soldOut)
+                  _AddButton(card: card)
+                else
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.mutedText),
               ],
             ),
           ),
@@ -323,6 +344,56 @@ class _HorizontalCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
+
+/// The add-to-cart control.
+///
+/// Gold, because it is the one action on the card; 30–34 dp because the card is
+/// small, wrapped in a padded tap target so the touch area still clears 44 dp.
+/// Out of stock hides it: the database refuses that insert and the button would
+/// be a lie.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.card, this.size = 30});
+
+  final ProductCard card;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback? onAdd = card.onAdd;
+    if (onAdd == null || card.soldOut) {
+      return const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      onTap: card.adding ? null : onAdd,
+      behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        label: 'Add ${card.product.name} to cart',
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: card.adding ? AppColors.gold.withValues(alpha: 0.55) : AppColors.gold,
+                borderRadius: BorderRadius.circular(size <= 30 ? 9 : 11),
+              ),
+              child: Icon(
+                card.adding ? Icons.hourglass_top_rounded : Icons.add_rounded,
+                size: size <= 30 ? 17 : 19,
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Status badges built only from real values: a discount needs a stored previous
 /// price, "out of stock" needs a stock count of zero. Nothing else is allowed.

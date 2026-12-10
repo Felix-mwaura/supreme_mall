@@ -30,8 +30,9 @@ class CatalogueRepository {
 
   static const int pageSize = 40;
 
-  /// Columns the product card and detail screen need, joined once.
-  static const String _productSelect =
+  /// Columns the product card and detail screen need, joined once. Public so
+  /// the cart joins the product the same way and the two cannot drift apart.
+  static const String productSelectColumns =
       'id, name, description, price_kes, compare_at_price, unit, stock_quantity, '
       'image_url, category_id, business_id, '
       'businesses(name, area), product_categories!inner(name, department_id)';
@@ -74,7 +75,7 @@ class CatalogueRepository {
     }
     try {
       PostgrestFilterBuilder<List<Map<String, dynamic>>> request =
-          client.from('products').select(_productSelect).eq('is_active', true);
+          client.from('products').select(productSelectColumns).eq('is_active', true);
 
       if (departmentId != null) {
         // Filter on the embedded category's department without a second query.
@@ -110,7 +111,7 @@ class CatalogueRepository {
     try {
       final Map<String, dynamic>? row = await client
           .from('products')
-          .select(_productSelect)
+          .select(productSelectColumns)
           .eq('id', id)
           .maybeSingle();
 
