@@ -10,6 +10,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/section_header_dark.dart';
 import '../../../widgets/supreme_search_field.dart';
 
 /// Merchant directory, grouped by department.
@@ -234,7 +235,10 @@ class _CategoriesTabState extends State<CategoriesTab> {
                       for (final SupremeDepartment department in _liveDepartments)
                         ..._departmentSection(department, merchants),
                       const SizedBox(height: 18),
-                      const DarkSectionLabel(label: 'Coming later'),
+                      const SectionHeaderDark(
+                        title: 'Coming later',
+                        icon: Icons.schedule_rounded,
+                      ),
                       const SizedBox(height: 8),
                       _ComingSoonBlock(
                         departments: supremeDepartments

@@ -5,8 +5,32 @@ References: `docs/design/app-screens.png`, `docs/design/product-cards.png`
 (committed from your uploads) and your selected card mockup
 `docs/design/theme-navy-gold/07-cards-photo-first.png`.
 
-No code changes were made in this step. This document is the report you asked
-for before large changes.
+This document is the report you asked for before large changes. Progress is
+tracked at the bottom under **Status**.
+
+## Status (PR #13)
+
+- [x] **Step 1 — tokens and shared widgets.** `cardPrice`, `sectionHeading`,
+      `Corners.photoTop`; `StatusBadge`, `PriceBlock`, `SkeletonBox`,
+      `SupremeSearchField` in their own files. `SupremeSearchField` gained a
+      real clear button that re-fires filtering. No visual change.
+- [x] **Step 2 — navigation shell.** The selected tab is a solid gold pill with
+      navy ink and the counter flips to navy-on-gold, as in the reference.
+- [x] **Step 3 — Home (first half).** Deliver-to header (real area, real cart
+      count, notifications), brand hero panel, gold-bar section headers in
+      Title Case, greeting reduced to one line.
+- [x] **Step 5 — product cards and detail.** Photo-first in all four variants
+      plus the matching skeleton; product page price follows the card and its
+      stale "checkout is not open" copy is replaced with the real
+      pay-on-delivery rule.
+- [ ] Step 3 (second half) — Shopping/Food side-by-side, Fresh full width.
+- [ ] Step 4 — Browse filters, grouping, coming-later block.
+- [ ] Step 6 — welcome and sign-up alignment.
+- [ ] Step 7 — merchant side (styling only until the dashboard exists).
+
+Decisions taken from your answers: ivory price with the gold `+` and gold CTA;
+no `cached_network_image` (Flutter's in-memory cache is enough for now);
+`SectionHeader` kept, `PromoCarousel` still to be removed.
 
 ---
 
