@@ -83,3 +83,64 @@ file by file.
   `darkSurface`, `SectionHeaderDark`, `glassSurface`) once nothing else changes.
 - Real merchant photos and rating data would light up the card slots that are
   currently department tint / absent.
+
+## Supreme Liquid Glass — 2026-12 enhancement pass
+
+The owner's second brief asked for the emerald system to stop reading flat: deep
+emerald, golden yellow, premium liquid glass, reflective surfaces, layered depth
+and subtle lighting, with the *rectangular* card language preserved.
+
+### The recipe
+
+`lib/widgets/supreme_glass.dart` is the only place glass is defined. A card is:
+
+1. a translucent fill — cream (white @ 95 %), emerald (@ 90 %) or gold (@ 97 %);
+2. a bright rim along the top edge, fading towards the sides (white @ 70 %);
+3. one wide diagonal light streak across the surface (white @ 6 %);
+4. an inner light at the top and a soft emerald shade along the bottom;
+5. an optional gold rim (@ 30 %) when the card is selected or carries an action.
+
+Cost: five canvas draws. **No `BackdropFilter` on cards** — a live blur per card
+is the most expensive thing you can put in a scrolling grid on an affordable
+Android GPU. The floating navigation bar remains the only blurred surface in the
+app, because it is one widget at a time and content genuinely scrolls under it.
+
+`SupremeGlassCard(radius, tone, selected, reflection, padding, borderColor)` is
+the widget; `GlassReflection` exposes the reflections alone for surfaces that own
+their fill (search field, nav bar, banner tile, merchant photo slot).
+
+### Corners, shadows, motion
+
+- Radius stays `Corners.card` (18); cards remain rectangles. No pill-shaped or
+  circular card was introduced.
+- Two shadows only: `Shadows.soft` (cream) and `Shadows.glass` (emerald/gold).
+- No new animation except the existing 140–220 ms interaction tweens and the
+  navigation bar sliding out of the keyboard's way.
+
+### Type
+
+Two bundled families, both SIL OFL 1.1 (`assets/fonts/OFL-*.txt`):
+
+| Family | Where | Why |
+| --- | --- | --- |
+| **Nunito** 400/600/700/800 | Every reading surface: headings, names, prices, labels, navigation | Rounded geometric sans, legible at 1.3× text; bundled because the previous build declared *no* family and inherited the handset's themed font (the handwriting in the device review came from the phone, not the app) |
+| **Caveat** 600 | The promo line and the `Karibu` greeting only | The owner's handwritten personality, kept where it reads as a signature instead of as body copy |
+
+### What the device review changed
+
+- Department accent was used as *ink* (gold subtitle on cream for Food, blue for
+  Shopping, pale-blue `RECEIVED` chip). Accents are fills; captions and chips use
+  `brandInkMuted`, emerald or gold ink.
+- Sign out and the product-detail price were gold on cream: both are `goldInk`.
+- Profile printed a hard-coded `v0.4` on a 1.0.0 APK; it reads `AppInfo.version`.
+- The bottom bar rode up with the keyboard; it now slides out and ignores taps.
+- **Every `withValues` call is gone from `lib/`** — the standing rule is now
+  literally true, including the skeleton and role cards.
+
+### Honest substitutions that remain
+
+No merchant photos (no column), no ratings (no table), no ETAs (no zones), no
+promo offers (no promotions table). The merchant photo slot is an emerald glass
+panel with the shop's initial and its department glyph, and it is the slot a real
+image fills the day the schema gains one. `Verified` still comes only from
+`status = 'approved'`.
