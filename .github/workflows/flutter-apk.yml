@@ -24,6 +24,17 @@ name: Flutter APK
 
 # The checks (analyze, test, build verification on pull requests) live in
 # flutter.yml. This file exists for one job: produce a shareable artefact.
+#
+# Running it by hand, which is what "let me see the update" usually means:
+#
+#   Actions > Flutter APK > Run workflow > pick the branch > Run workflow
+#
+# On `main` that builds and publishes the permanent release link. On any other
+# branch it builds the same APK with the repository's Supabase configuration and
+# uploads it as the `supreme-mall-demo-apk` artifact of that run — no release is
+# touched, because the permanent link must always serve main. Download it from
+# the run page and install it; the run summary states which branch and commit it
+# was built from and says that no release was published.
 
 on:
   push:
@@ -172,11 +183,11 @@ jobs:
             echo 'Supreme Mall - demo build'
             echo '========================='
             echo
-            echo 'This APK is built automatically from the main branch of the repository'
-            echo 'and is signed with the Android debug keystore. It is for testing only:'
-            echo 'it cannot be installed over a Play Store build, it cannot be published,'
-            echo 'and Android will warn that the source is unknown. Allow installation from'
-            echo 'your browser or file manager when prompted.'
+            echo "Built automatically from the ${GITHUB_REF_NAME} branch of the repository"
+            echo "at commit ${GITHUB_SHA::7}, and signed with the Android debug keystore."
+            echo 'It is for testing only: it cannot be installed over a Play Store build,'
+            echo 'it cannot be published, and Android will warn that the source is unknown.'
+            echo 'Allow installation from your browser or file manager when prompted.'
             echo
             echo 'Requirements: Android 5.0 (API 21) or newer.'
             echo
@@ -227,6 +238,31 @@ jobs:
       # The asset name is deliberately constant so that URL never changes; the
       # tag, the title and the notes carry the version and commit, so it is
       # always possible to tell which build is which.
+      #
+      # Only `main` publishes. A branch dispatch is a preview of work under
+      # review; letting it overwrite the permanent link would hand testers code
+      # nobody approved, so below this job says so explicitly instead.
+      - name: Say why no release was published
+        if: steps.config.outputs.configured == 'true' && github.ref != 'refs/heads/main'
+        run: |
+          {
+            echo "### APK built from \`${GITHUB_REF_NAME}\`"
+            echo
+            echo 'Download `supreme-mall-demo-apk` from the *Artifacts* section of this run'
+            echo 'and open the `.apk` on an Android device, or:'
+            echo
+            echo '```'
+            echo 'adb install supreme-mall-demo-*.apk'
+            echo '```'
+            echo
+            echo "- Branch: \`${GITHUB_REF_NAME}\`"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo
+            echo 'No release was published: this is not `main`, and the permanent link'
+            echo '(`releases/latest/download/supreme-mall-demo.apk`) always serves the newest'
+            echo 'build of `main`. Merge, and the next `main` build replaces it.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish the release
         if: steps.config.outputs.configured == 'true' && github.ref == 'refs/heads/main'
         env:

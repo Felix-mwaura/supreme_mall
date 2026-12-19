@@ -144,10 +144,24 @@ jobs:
 
       # Debug, not release: it exercises Gradle, the Android manifest, the
       # Kotlin sources and asset packaging, and it does not need a signing key.
+      #
+      # The Supabase configuration is compiled in, because without it the app
+      # opens straight on the "configuration missing" screen — an APK that never
+      # renders a screen is useless for reviewing a change. The anon key is
+      # publishable by design: it ships inside every build and is protected by
+      # Row Level Security, never by secrecy. The service-role key must never
+      # appear here. When the repository has neither secret nor variable the
+      # defines are empty and this still works as a compile check.
       - name: Build debug APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
         run: |
           set -o pipefail
-          flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build-apk.txt"
+          flutter build apk --debug \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}" \
+            2>&1 | tee "$RUNNER_TEMP/build-apk.txt"
 
       - name: Build web bundle
         run: |
@@ -186,3 +200,30 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Tells a reviewer, on the run page, what they just built and how to
+      # install it — the artifact name alone does not say whether it will open.
+      - name: Say what this APK is
+        if: github.event_name == 'pull_request'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          {
+            echo '### Debug APK for this pull request'
+            echo
+            echo 'Download `supreme-mall-debug-apk` from the *Artifacts* section below,'
+            echo 'then open the `.apk` on an Android device or run:'
+            echo
+            echo '```'
+            echo 'adb install app-debug.apk'
+            echo '```'
+            echo
+            if [ -n "${SUPABASE_URL}" ] && [ -n "${SUPABASE_ANON_KEY}" ]; then
+              echo 'This build has the Supabase configuration compiled in, so it opens on the real storefront.'
+            else
+              echo 'This build has **no** Supabase configuration, so it will stop on the configuration-missing screen. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` as repository secrets to make review builds usable.'
+            fi
+            echo
+            echo 'For the full demo build that publishes the permanent release link, run the **Flutter APK** workflow on this branch instead.'
+          } >> "$GITHUB_STEP_SUMMARY"
