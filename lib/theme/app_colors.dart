@@ -62,6 +62,36 @@ class AppColors {
   static const Color glassDivider = Color(0x1AFFFFFF); // white 10 %
   static const Color ambientGold = Color(0x1FD4A017); // gold 12 %, light bloom
 
+  // --- Emerald & Gold (owner redesign, 2026-11) ----------------------------
+  // The palette from the owner's design prompt, in its own names. Navy stays
+  // above until the last screen is migrated, so no screen can half-change.
+  //
+  // Emerald anchors the brand (header, hero, navigation), gold carries the
+  // action, off-white holds the content. `brandGoldDeep` exists because a
+  // #F9B928 label on #F7F6F0 fails contrast: fills use `brandGold`, text uses
+  // `brandGoldDeep`.
+  static const Color brandEmerald = Color(0xFF173F35);
+  static const Color brandEmeraldDeep = Color(0xFF0F2C25);
+  static const Color brandEmeraldLift = Color(0xFF1F5145);
+  static const Color brandGold = Color(0xFFF9B928);
+  static const Color brandGoldDeep = Color(0xFF8A6508);
+  static const Color brandCream = Color(0xFFF7F6F0);
+  static const Color brandCreamSunk = Color(0xFFEFEEE6);
+  static const Color brandCharcoal = Color(0xFF252A29);
+  static const Color brandInkMuted = Color(0xFF6C7370);
+  static const Color brandOrange = Color(0xFFF47732);
+
+  // Materials, kept as const so no widget needs withValues for the palette.
+  static const Color creamCard = Color(0xF7FFFFFF); // white glass on cream
+  static const Color creamCardRaised = Color(0xFFFFFFFF);
+  static const Color creamHairline = Color(0x1A252A29); // charcoal @ 10 %
+  static const Color emeraldTint = Color(0x26173F35); // emerald @ 15 %
+  static const Color emeraldTintSoft = Color(0x14173F35); // emerald @ 8 %
+  static const Color onEmerald = Color(0xFFF7F6F0);
+  static const Color onEmeraldMuted = Color(0xCCF7F6F0); // cream @ 80 %
+  static const Color emeraldHairline = Color(0x33FFFFFF); // white @ 20 %
+  static const Color goldSheen = Color(0x66FFFFFF); // highlight inside gold
+
   // Glass navigation
   static const Color glassFill = Color(0xB80B2D5B); // navy @ 72%
   static const Color glassFillDeep = Color(0xE6071E3D); // navy @ 90%
