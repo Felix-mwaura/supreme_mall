@@ -73,15 +73,22 @@ class Shadows {
     ),
   ];
 
-  /// Shadow for the cream surfaces. Emerald-tinted rather than black: a grey
-  /// shadow on off-white reads as dirt.
+  /// Elevation for cards on the warm page.
+  ///
+  /// Two shadows, not one: a tight contact shadow so the card feels *placed*,
+  /// and a wide ambient one so it feels *above* the page. A single heavy shadow
+  /// is what turns a card grey and muddy; two light ones read as depth without
+  /// being noticed. Emerald-tinted, never black — black on warm paper reads as
+  /// dirt, and it is the black shadow that produces the grey halos.
   static const List<BoxShadow> soft = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x14173F35),
-      blurRadius: 20,
-      spreadRadius: -8,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x14173F35), blurRadius: 6, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x1A173F35), blurRadius: 24, offset: Offset(0, 8)),
+  ];
+
+  /// The same pair, for a card that should read a little more lifted.
+  static const List<BoxShadow> raised = <BoxShadow>[
+    BoxShadow(color: Color(0x17173F35), blurRadius: 8, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x1F173F35), blurRadius: 28, offset: Offset(0, 10)),
   ];
 
   static const List<BoxShadow> floating = <BoxShadow>[
@@ -97,18 +104,8 @@ class Shadows {
   /// bar, the promo banner, an emerald panel over the hero. Two shadows read as
   /// one soft contact shadow rather than as a dark outline.
   static const List<BoxShadow> glass = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x24173F35),
-      blurRadius: 26,
-      spreadRadius: -8,
-      offset: Offset(0, 14),
-    ),
-    BoxShadow(
-      color: Color(0x14173F35),
-      blurRadius: 10,
-      spreadRadius: -6,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x1A173F35), blurRadius: 10, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x24173F35), blurRadius: 30, offset: Offset(0, 12)),
   ];
 }
 
@@ -156,7 +153,7 @@ BoxDecoration glassSurface({
 const LinearGradient midnightBackground = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
+  colors: <Color>[AppColors.pageWarm, AppColors.pageWarmDeep],
 );
 
 /// The emerald system the owner's design prompt defines.
@@ -167,7 +164,7 @@ const LinearGradient midnightBackground = LinearGradient(
 const LinearGradient emeraldPage = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
+  colors: <Color>[AppColors.pageWarm, AppColors.pageWarmDeep],
 );
 
 /// The hero and header block: emerald deepening towards the bottom, with room
@@ -208,8 +205,8 @@ BoxDecoration creamSurface({
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: raised
-          ? const <Color>[AppColors.creamCardRaised, AppColors.glassCreamDeep]
-          : const <Color>[AppColors.creamCard, AppColors.glassCreamDeep],
+          ? const <Color>[AppColors.cardWarmRaised, AppColors.cardWarm]
+          : const <Color>[AppColors.cardWarm, AppColors.pageWarm],
     ),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(

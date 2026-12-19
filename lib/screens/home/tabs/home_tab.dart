@@ -12,6 +12,7 @@ import 'package:supreme_mall/theme/app_colors.dart';
 import 'package:supreme_mall/theme/app_text.dart';
 import 'package:supreme_mall/theme/design.dart';
 import 'package:supreme_mall/utils/money.dart';
+import 'package:supreme_mall/widgets/light_ribbons.dart';
 import 'package:supreme_mall/widgets/merchant_card.dart';
 import 'package:supreme_mall/widgets/product_card.dart';
 import 'package:supreme_mall/widgets/section_header_light.dart';
@@ -319,19 +320,11 @@ class _EmeraldHero extends StatelessWidget {
       decoration: const BoxDecoration(gradient: emeraldHero),
       child: Stack(
         children: <Widget>[
-          // Atmospheric lighting: two static radial glows, one cool from the
-          // top-right and one warm from the bottom-left. Gradients only — no
-          // blur, no animation, so they cost nothing while the page scrolls.
-          Positioned(
-            top: -120,
-            right: -90,
-            child: _HeroGlow(size: 320, color: AppColors.whiteGlass),
-          ),
-          Positioned(
-            bottom: -90,
-            left: -70,
-            child: _HeroGlow(size: 280, color: AppColors.glassStreakWarm),
-          ),
+          // Light, not bubbles: static ribbons sweeping across the emerald at
+          // the app's one light angle. Gradients only — no blur, no animation,
+          // so the canopy costs nothing while the page scrolls, and no radial
+          // bloom, which is what made the header read as hazy rather than glazed.
+          const Positioned.fill(child: LightRibbons()),
           Padding(
             padding: EdgeInsets.fromLTRB(
               Gaps.lg,
@@ -401,29 +394,6 @@ class _EmeraldHero extends StatelessWidget {
 }
 
 /// A soft circular light behind the hero. Static by design.
-class _HeroGlow extends StatelessWidget {
-  const _HeroGlow({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: <Color>[color, AppColors.scrimTop],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Gold bag mark and stacked wordmark, as the design reference shows it.
 class _BrandBlock extends StatelessWidget {
   const _BrandBlock();
@@ -595,7 +565,7 @@ class _HeroSearch extends StatelessWidget {
       hint: 'What are you looking for today?',
       controller: controller,
       onSubmitted: onSubmit,
-      tone: SearchTone.onEmerald,
+      tone: SearchTone.onCream,
       trailing: ValueListenableBuilder<TextEditingValue>(
         valueListenable: controller,
         builder: (BuildContext context, TextEditingValue value, Widget? child) {
@@ -947,7 +917,16 @@ class _MerchantRow extends StatelessWidget {
                     Container(
                       height: 78,
                       width: double.infinity,
-                      decoration: const BoxDecoration(gradient: emeraldHero),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: <Color>[
+                            AppColors.cardWarmRaised,
+                            AppColors.cardWarm,
+                          ],
+                        ),
+                      ),
                       alignment: Alignment.center,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -956,7 +935,7 @@ class _MerchantRow extends StatelessWidget {
                             Icon(
                               primary.icon,
                               size: 17,
-                              color: AppColors.brandGold,
+                              color: AppColors.goldInk,
                             ),
                             const SizedBox(width: 6),
                           ],
@@ -965,14 +944,14 @@ class _MerchantRow extends StatelessWidget {
                             style: AppText.cardTitle.copyWith(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.onEmerald,
+                              color: AppColors.brandEmerald,
                             ),
                           ),
                         ],
                       ),
                     ),
                     const Positioned.fill(
-                      child: GlassReflection(tone: GlassTone.emerald),
+                      child: GlassReflection(tone: GlassTone.cream),
                     ),
                   ],
                 ),

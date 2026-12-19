@@ -32,7 +32,7 @@ class AppColors {
 
   // Supporting text + neutrals
   static const Color charcoal = Color(0xFF252A29); // brand charcoal
-  static const Color slate = Color(0xFF6C7370); // brand muted ink
+  static const Color slate = Color(0xFF5E6562); // brand muted ink (4.7:1 on warm page)
   static const Color line = Color(0x1A252A29); // charcoal @ 10 %
   static const Color white = Color(0xFFFFFFFF);
 
@@ -50,22 +50,22 @@ class AppColors {
   // --- Dark "Bento" surfaces (customer dashboard) -------------------------
   // Navy is the canvas here, so department accents must come from the bright
   // end of the palette; navy itself would disappear against the background.
-  static const Color canvas = Color(0xFFF7F6F0); // brand cream
-  static const Color canvasDeep = Color(0xFFEFEEE6); // brand cream sunk
-  static const Color surface = Color(0xFFEFEEE6); // cream sunk
-  static const Color surfaceRaised = Color(0xFFFFFFFF);
+  static const Color canvas = Color(0xFFE9E5D8); // warm page (2026-12 pass)
+  static const Color canvasDeep = Color(0xFFE4DFD0); // warm page, sunk
+  static const Color surface = Color(0xFFF0EDE3); // warm card
+  static const Color surfaceRaised = Color(0xFFF5F2EA); // warm card, raised
   static const Color hairlineDark = Color(0x1A252A29); // charcoal @ 10 %
   static const Color inkOnDark = Color(0xFF252A29); // brand charcoal
-  static const Color inkMutedOnDark = Color(0xFF6C7370); // brand muted ink
+  static const Color inkMutedOnDark = Color(0xFF5E6562); // brand muted ink
 
   // --- Premium Dark Glass (owner spec, 2026-12) -----------------------------
   // Supporting UI tones only. They are the navy family continued downward, not a
   // second palette: every brand colour above stays exactly as it is, and gold
   // remains reserved for CTAs, active states and important prices.
-  static const Color midnight = Color(0xFFF7F6F0); // app background: brand cream
-  static const Color deepNavy = Color(0xFFFFFFFF); // card surface: white
+  static const Color midnight = Color(0xFFE9E5D8); // app background: warm page
+  static const Color deepNavy = Color(0xFFF0EDE3); // card surface: warm paper
   static const Color glassBlue = Color(0xFFEFEEE6); // skeleton block on cream
-  static const Color mutedText = Color(0xFF6C7370); // secondary text on cream
+  static const Color mutedText = Color(0xFF5E6562); // secondary text on warm paper
   static const Color glassBorder = Color(0x1A252A29); // charcoal @ 10 %
   static const Color glassDivider = Color(0x1A252A29);
   static const Color ambientGold = Color(0x33F9B928); // gold bloom
@@ -86,7 +86,7 @@ class AppColors {
   static const Color brandCream = Color(0xFFF7F6F0);
   static const Color brandCreamSunk = Color(0xFFEFEEE6);
   static const Color brandCharcoal = Color(0xFF252A29);
-  static const Color brandInkMuted = Color(0xFF6C7370);
+  static const Color brandInkMuted = Color(0xFF5E6562);
   static const Color brandOrange = Color(0xFFF47732);
 
   // Materials, kept as const so no widget needs withValues for the palette.
@@ -112,14 +112,14 @@ class AppColors {
   // soft inner shade at the bottom, and an optional gold rim when a card is
   // selected. Every value is a const literal so no widget computes an alpha —
   // the "no withValues" rule applies to the design system too, not just screens.
-  static const Color glassCream = Color(0xF2FFFFFF); // white @ 95 % on cream
-  static const Color glassCreamDeep = Color(0xE8F7F6F0); // cream @ 91 %
+  static const Color glassCream = Color(0xF6F0EDE3); // warm paper @ 96 %
+  static const Color glassCreamDeep = Color(0xE8E9E5D8); // page @ 91 %
   static const Color glassEmerald = Color(0xE6173F35); // emerald @ 90 %
   static const Color glassGold = Color(0xF7F9B928); // gold @ 97 %
-  static const Color glassEdgeTop = Color(0xB3FFFFFF); // white @ 70 %: top rim
+  static const Color glassEdgeTop = Color(0x59FFFFFF); // white @ 35 %: lit top rim
   static const Color glassEdgeSide = Color(0x2EFFFFFF); // white @ 18 %: side rim
-  static const Color glassInnerShade = Color(0x12173F35); // emerald @ 7 %: base
-  static const Color glassStreak = Color(0x0FFFFFFF); // white @ 6 %: diagonal
+  static const Color glassInnerShade = Color(0x0F173F35); // emerald @ 6 %: base
+  static const Color glassStreak = Color(0x38FFFFFF); // white @ 22 %: broad light band
   static const Color glassStreakWarm = Color(0x1AF9B928); // gold @ 10 %: warm streak
   static const Color goldEdge = Color(0x4DF9B928); // gold @ 30 %: selected rim
   static const Color emeraldEdge = Color(0x33173F35); // emerald @ 20 %
@@ -127,6 +127,24 @@ class AppColors {
   static const Color scrimTop = Color(0x00252A29); // transparent end of a scrim
   static const Color brandOrangeDeep = Color(0xFFB44717); // orange that reads as ink
   static const Color goldInkDeep = Color(0xFF6B4E06); // gold ink on gold fills
+
+  // --- Surface pass, 2026-12 -----------------------------------------------
+  // The page and the cards were too bright: white cards on cream glared and
+  // small grey lines disappeared into the glare. Both surfaces are now warm
+  // paper, separated by tone rather than by brightness.
+  static const Color pageWarm = Color(0xFFE9E5D8);
+  static const Color pageWarmDeep = Color(0xFFE4DFD0);
+  static const Color cardWarm = Color(0xFFF0EDE3);
+  static const Color cardWarmRaised = Color(0xFFF5F2EA);
+
+  // Reflection levels. Present, never loud: the light band is 22 %, the narrow
+  // specular streak 30 %, the lit top edge 35 %, the shadow side 6 %. Anything
+  // above this starts to sit on top of the price instead of under it.
+  static const Color glassSpecular = Color(0x4DFFFFFF); // white @ 30 %: narrow streak
+  static const Color glassBaseShade = Color(0x0F173F35); // emerald @ 6 %
+  static const Color ribbonLight = Color(0x40FFFFFF); // white @ 25 %: canopy ribbon
+  static const Color ribbonGold = Color(0x40F9B928); // gold @ 25 %: canopy ribbon
+  static const Color ribbonCream = Color(0x2EF7F6F0); // cream @ 18 %: faint third band
 
   // Gold label paper: the promo banner sits on gold, so its text is charcoal
   // and its secondary line is a warm brown rather than grey.
