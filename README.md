@@ -115,6 +115,11 @@ The deployed schema is reproduced for review in `supabase/migrations/`
   (three stores, 17 products, two out of stock and one inactive, so every state is visible).
 
 ### Design system
+- Design language: **Supreme Liquid Glass** — translucent rectangular cards with a
+  lit top rim, a diagonal reflection inside the card, soft inner light and shadow
+  (`lib/widgets/supreme_glass.dart`). One recipe, no per-card blur.
+- Type: **Nunito** (bundled, 400–800) for every reading surface; **Caveat** for the
+  promo line and the greeting only. Both SIL OFL 1.1, licences in `assets/fonts/`.
 - Palette in `lib/theme/app_colors.dart`: the owner's emerald system — Deep
   Emerald `#173F35`, Golden Yellow `#F9B928` (fills) and `#8A6508` (gold as text
   on cream), Off-white `#F7F6F0`, Charcoal `#252A29`, Accent Orange `#F47732`.

@@ -339,7 +339,7 @@ class _PriceBarState extends State<_PriceBar> {
                               ksh(_product.price.round() * _quantity),
                               style: AppText.price.copyWith(
                                 fontSize: 20,
-                                color: _soldOut ? AppColors.mutedText : AppColors.gold,
+                                color: _soldOut ? AppColors.mutedText : AppColors.goldInk,
                               ),
                             ),
                             if (_product.unitLabel != null) ...<Widget>[
@@ -425,9 +425,7 @@ class _PriceBarState extends State<_PriceBar> {
                     decoration: BoxDecoration(
                       color: _soldOut
                           ? AppColors.whiteFaint
-                          : (_adding
-                              ? AppColors.gold.withValues(alpha: 0.55)
-                              : AppColors.gold),
+                          : (_adding ? AppColors.goldSoft : AppColors.gold),
                       borderRadius: BorderRadius.circular(Corners.chip),
                       border: _soldOut ? Border.all(color: AppColors.glassBorder) : null,
                     ),

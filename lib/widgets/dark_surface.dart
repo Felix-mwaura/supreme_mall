@@ -76,7 +76,10 @@ class DarkChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = selected ? AppColors.goldInk : AppColors.inkMutedOnDark;
+    // Selected chips are the one place a filter is allowed to shout: gold fill,
+    // charcoal ink, a lit top edge. Unselected chips are cream glass, so they
+    // recede behind the products they filter.
+    final Color ink = selected ? AppColors.brandCharcoal : AppColors.brandInkMuted;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -86,13 +89,15 @@ class DarkChip extends StatelessWidget {
         alignment: Alignment.center,
         constraints: const BoxConstraints(minHeight: 48),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          duration: Motion.fast,
+          curve: Motion.curve,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? AppColors.goldSoft : AppColors.surface,
+            gradient: selected ? goldFill : null,
+            color: selected ? null : AppColors.brandCreamSunk,
             borderRadius: BorderRadius.circular(100),
             border: Border.all(
-              color: selected ? const Color(0x59D4A017) : AppColors.hairlineDark,
+              color: selected ? AppColors.glassEdgeTop : AppColors.creamHairline,
             ),
           ),
           child: Row(
@@ -104,9 +109,9 @@ class DarkChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: TextStyle(
+                style: AppText.caption.copyWith(
                   fontSize: 11.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: ink,
                 ),
               ),

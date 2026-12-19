@@ -2,13 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
-import 'dark_surface.dart';
+import '../theme/design.dart';
+import 'supreme_glass.dart';
+
+/// Which surface the field is sitting on. Home's field sits on the emerald
+/// hero; Browse and Storefront sit on the cream page. Same widget, same
+/// behaviour, two ink sets — the alternative was a second search widget that
+/// would drift within a release.
+enum SearchTone { onCream, onEmerald }
 
 /// The one search field in the app: Home, Categories and Storefront share it.
 ///
-/// It owns no state. When a [controller] is supplied and nothing else is
-/// [trailing], a clear button appears as soon as there is text — a search field
-/// with no way back to the full list is a dead end on a phone.
+/// Supreme Liquid Glass: an emerald-tinted translucent surface on the hero, a
+/// white one on cream, both with the reflective top edge and the diagonal
+/// streak that the rest of the system uses. The field owns no state. When a
+/// [controller] is supplied and nothing else is [trailing], a clear button
+/// appears as soon as there is text — a search field with no way back to the
+/// full list is a dead end on a phone.
 class SupremeSearchField extends StatelessWidget {
   const SupremeSearchField({
     super.key,
@@ -19,6 +29,7 @@ class SupremeSearchField extends StatelessWidget {
     this.onFilterTap,
     this.trailing,
     this.autofocus = false,
+    this.tone = SearchTone.onCream,
   });
 
   final String hint;
@@ -34,45 +45,63 @@ class SupremeSearchField extends StatelessWidget {
   /// "search" rather than "clear" or "open filters".
   final Widget? trailing;
   final bool autofocus;
+  final SearchTone tone;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: darkSurface(radius: 16),
-      child: Row(
-        children: <Widget>[
-          const Icon(Icons.search_rounded, size: 19, color: AppColors.inkMutedOnDark),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              textInputAction: TextInputAction.search,
-              autofocus: autofocus,
-              cursorColor: AppColors.goldInk,
-              style: AppText.bodyTight.copyWith(
-                color: AppColors.inkOnDark,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-              ),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: hint,
-                hintStyle: AppText.bodyTight.copyWith(color: AppColors.inkMutedOnDark),
+    final bool onEmerald = tone == SearchTone.onEmerald;
+    final Color ink = onEmerald ? AppColors.onEmerald : AppColors.brandCharcoal;
+    // The placeholder was the faintest thing on the hero; it is now the muted
+    // end of the same ink, not a separate grey.
+    final Color hintInk =
+        onEmerald ? AppColors.onEmeraldMuted : AppColors.brandInkMuted;
+
+    return SizedBox(
+      height: 52,
+      child: SupremeGlassCard(
+        radius: Corners.card,
+        tone: onEmerald ? GlassTone.emerald : GlassTone.cream,
+        borderColor: onEmerald ? AppColors.glassEdgeSide : AppColors.goldEdge,
+        shadow: onEmerald ? Shadows.glass : Shadows.resting,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.search_rounded, size: 20, color: hintInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                onSubmitted: onSubmitted,
+                textInputAction: TextInputAction.search,
+                autofocus: autofocus,
+                cursorColor: onEmerald ? AppColors.onEmerald : AppColors.brandEmerald,
+                style: AppText.bodyTight.copyWith(
+                  color: ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: hint,
+                  hintStyle: AppText.bodyTight.copyWith(
+                    color: hintInk,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
-          ),
-          _Trailing(
-            controller: controller,
-            trailing: trailing,
-            onFilterTap: onFilterTap,
-            onChanged: onChanged,
-          ),
-        ],
+            _Trailing(
+              controller: controller,
+              trailing: trailing,
+              onFilterTap: onFilterTap,
+              onChanged: onChanged,
+              ink: hintInk,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -84,12 +113,14 @@ class _Trailing extends StatelessWidget {
     required this.trailing,
     required this.onFilterTap,
     required this.onChanged,
+    required this.ink,
   });
 
   final TextEditingController? controller;
   final Widget? trailing;
   final VoidCallback? onFilterTap;
   final ValueChanged<String>? onChanged;
+  final Color ink;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +137,7 @@ class _Trailing extends StatelessWidget {
           : GestureDetector(
               onTap: onFilterTap,
               behavior: HitTestBehavior.opaque,
-              child: const Icon(Icons.tune_rounded, size: 17, color: AppColors.inkMutedOnDark),
+              child: Icon(Icons.tune_rounded, size: 18, color: ink),
             );
     }
 
@@ -128,9 +159,9 @@ class _Trailing extends StatelessWidget {
               onFilterTap?.call();
             },
             behavior: HitTestBehavior.opaque,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(Icons.close_rounded, size: 17, color: AppColors.inkMutedOnDark),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(Icons.close_rounded, size: 18, color: ink),
             ),
           ),
         );

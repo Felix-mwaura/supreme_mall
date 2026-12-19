@@ -7,6 +7,7 @@ import '../../../theme/app_text.dart';
 import '../../../theme/design.dart';
 import '../../../utils/money.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/supreme_glass.dart';
 
 /// The customer's real orders.
 ///
@@ -108,9 +109,10 @@ class _OrderCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Gaps.md),
-      child: Container(
+      child: SupremeGlassCard(
+        radius: Glass.cardRadius,
+        tone: GlassTone.cream,
         padding: const EdgeInsets.all(Gaps.lg),
-        decoration: glassSurface(radius: Glass.cardRadius),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -228,37 +230,49 @@ class _StatusChip extends StatelessWidget {
 
   final OrderStatus status;
 
-  Color get _colour {
+  /// One pair of tokens per state. `received` was styled with the navy-era sky
+  /// blue, which put a pale blue chip on a cream card (owner's screenshot).
+  ({Color ink, Color fill, Color edge}) get _style {
     switch (status) {
       case OrderStatus.received:
-        return AppColors.sky;
-      case OrderStatus.preparing:
-        return AppColors.goldInk;
-      case OrderStatus.onTheWay:
-        return AppColors.goldInk;
       case OrderStatus.delivered:
-        return AppColors.emerald;
+        return (
+          ink: AppColors.brandEmerald,
+          fill: AppColors.emeraldTintSoft,
+          edge: AppColors.emeraldEdge,
+        );
+      case OrderStatus.preparing:
+      case OrderStatus.onTheWay:
+        return (
+          ink: AppColors.goldInk,
+          fill: AppColors.goldSoft,
+          edge: AppColors.goldEdge,
+        );
       case OrderStatus.cancelled:
-        return AppColors.mutedText;
+        return (
+          ink: AppColors.brandInkMuted,
+          fill: AppColors.brandCreamSunk,
+          edge: AppColors.creamHairline,
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Color colour = _colour;
+    final ({Color ink, Color fill, Color edge}) style = _style;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
-        color: colour.withValues(alpha: 0.16),
+        color: style.fill,
         borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: colour.withValues(alpha: 0.36)),
+        border: Border.all(color: style.edge),
       ),
       child: Text(
         status.label.toUpperCase(),
         style: AppText.sectionLabel.copyWith(
           fontSize: 8,
           letterSpacing: 0.9,
-          color: colour,
+          color: style.ink,
         ),
       ),
     );

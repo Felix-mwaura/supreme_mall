@@ -25,7 +25,10 @@ class AppColors {
   static const Color gold = Color(0xFFF9B928); // brand gold (fills)
   static const Color goldInk = Color(0xFF8A6508); // brandGoldDeep: gold that reads on cream
   static const Color emerald = Color(0xFF173F35); // success ink on cream
-  static const Color sky = Color(0xFF3498DB);
+  // Was the navy-era service blue. Department identity now comes from icon
+  // shape and one emerald ink, not from a fourth hue: a literal #3498DB left
+  // blue icons and a pale blue order chip on cream screens (2026-12 critique).
+  static const Color sky = Color(0xFF1F5145); // brand emerald lift
 
   // Supporting text + neutrals
   static const Color charcoal = Color(0xFF252A29); // brand charcoal
@@ -101,4 +104,37 @@ class AppColors {
   static const Color glassFill = Color(0xF2173F35); // emerald @ 95 %
   static const Color glassFillDeep = Color(0xFF0F2C25);
   static const Color glassEdge = Color(0x33FFFFFF);
+
+  // --- Supreme Liquid Glass (owner spec, 2026-12) --------------------------
+  //
+  // One recipe, three tones. The tones are fills; the reflections are what make
+  // a rectangle read as glass: a bright top edge, a faint diagonal streak, a
+  // soft inner shade at the bottom, and an optional gold rim when a card is
+  // selected. Every value is a const literal so no widget computes an alpha —
+  // the "no withValues" rule applies to the design system too, not just screens.
+  static const Color glassCream = Color(0xF2FFFFFF); // white @ 95 % on cream
+  static const Color glassCreamDeep = Color(0xE8F7F6F0); // cream @ 91 %
+  static const Color glassEmerald = Color(0xE6173F35); // emerald @ 90 %
+  static const Color glassGold = Color(0xF7F9B928); // gold @ 97 %
+  static const Color glassEdgeTop = Color(0xB3FFFFFF); // white @ 70 %: top rim
+  static const Color glassEdgeSide = Color(0x2EFFFFFF); // white @ 18 %: side rim
+  static const Color glassInnerShade = Color(0x12173F35); // emerald @ 7 %: base
+  static const Color glassStreak = Color(0x0FFFFFFF); // white @ 6 %: diagonal
+  static const Color glassStreakWarm = Color(0x1AF9B928); // gold @ 10 %: warm streak
+  static const Color goldEdge = Color(0x4DF9B928); // gold @ 30 %: selected rim
+  static const Color emeraldEdge = Color(0x33173F35); // emerald @ 20 %
+  static const Color photoScrim = Color(0x52252A29); // charcoal @ 32 % over photos
+  static const Color scrimTop = Color(0x00252A29); // transparent end of a scrim
+  static const Color brandOrangeDeep = Color(0xFFB44717); // orange that reads as ink
+  static const Color goldInkDeep = Color(0xFF6B4E06); // gold ink on gold fills
+
+  // Gold label paper: the promo banner sits on gold, so its text is charcoal
+  // and its secondary line is a warm brown rather than grey.
+  static const Color onGold = Color(0xFF252A29);
+  static const Color onGoldMuted = Color(0xB3252A29); // charcoal @ 70 %
+  // Destructive states. Error red stays its own semantic colour — this is not a
+  // brand accent — but it is a token so no widget blends it inline.
+  static const Color errorInk = Color(0xFF8E1B12);
+  static const Color errorFill = Color(0x2E8E1B12); // error @ 18 %
+  static const Color errorEdge = Color(0x808E1B12); // error @ 50 %
 }

@@ -9,6 +9,7 @@ import 'catalogue_image.dart';
 import 'price_block.dart';
 import 'skeleton_box.dart';
 import 'status_badge.dart';
+import 'supreme_glass.dart';
 
 /// The four product-card variants the app uses.
 ///
@@ -16,7 +17,7 @@ import 'status_badge.dart';
 /// slot and the horizontal list are all this class with a different [variant].
 /// A second card widget would drift from this one within a release.
 enum ProductCardVariant {
-  /// Default grid card: full-bleed photo, price, then name.
+  /// Default grid card: full-bleed photo over an ivory glass footer.
   standard,
 
   /// Home-screen highlight: wide image, large price, stronger presence.
@@ -29,12 +30,14 @@ enum ProductCardVariant {
   horizontal,
 }
 
-/// Premium Dark Glass product card.
+/// Supreme product card (owner spec §4).
 ///
-/// Deliberately sparse: photo, name, merchant, price, and only the states the
-/// data supports — a real previous price, a unit, or out-of-stock. No ratings
-/// (no reviews table), no wishlist (not implemented), no add-to-cart (no cart
-/// yet). A control that cannot do its job is worse than an empty space.
+/// Photo first and as the visual focus; below it an ivory glass footer that
+/// carries the facts — price in bold charcoal, then the name, then the merchant.
+/// Only states the data supports are drawn: a real previous price, out of stock,
+/// and the add control when a cart is actually reachable. No ratings (no reviews
+/// table), no wishlist (not implemented). A control that cannot do its job is
+/// worse than an empty space.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
@@ -64,8 +67,8 @@ class ProductCard extends StatelessWidget {
   /// of accepting a second tap.
   final bool adding;
 
-  /// Draws the card for the cream page instead of the dark glass canvas. Same
-  /// structure, same facts — only the surface and the ink flip.
+  /// Draws the card for the cream page. Kept for call sites that still pass it;
+  /// every surface is now cream glass, so this only changes the placeholder tone.
   final bool onLight;
 
   @override
@@ -80,19 +83,17 @@ class ProductCard extends StatelessWidget {
 
   bool get soldOut => !product.inStock;
 
-  BoxDecoration get surface => onLight
-      ? creamSurface(radius: Corners.card)
-      : glassSurface(radius: Corners.card);
+  /// The loud line: price, in bold charcoal on the ivory footer (owner spec).
+  Color get priceColor => onLight ? AppColors.brandCharcoal : AppColors.onEmerald;
 
-  /// The loud line: price. Gold on dark, deep gold on cream (contrast).
-  Color get priceColor =>
-      onLight ? AppColors.brandGoldDeep : AppColors.inkOnDark;
-
-  /// The quiet lines: name, merchant.
+  /// The quiet line: merchant.
   Color get secondaryColor =>
-      onLight ? AppColors.brandInkMuted : AppColors.mutedText;
+      onLight ? AppColors.brandInkMuted : AppColors.onEmeraldMuted;
 
-  Color get addInk => onLight ? AppColors.brandCharcoal : AppColors.navy;
+  /// Names read as content, not as captions.
+  Color get nameColor => onLight ? AppColors.brandCharcoal : AppColors.onEmerald;
+
+  Color get addInk => AppColors.brandCharcoal;
 
   String get semanticLabel =>
       '${product.name}, ${ksh(product.price.round())}${soldOut ? ', out of stock' : ''}';
@@ -102,6 +103,13 @@ class ProductCard extends StatelessWidget {
 // Variants
 // ---------------------------------------------------------------------------
 
+/// The grid card.
+///
+/// Sizing is deliberately adaptive: inside a grid the tile height is fixed, so
+/// the photo and the footer share it (6:5) and the card never leaves the dead
+/// white band the previous layout showed under every product. Inside an
+/// unbounded parent — a test, a scroll view without a height — it falls back to
+/// a square photo and a shrink-wrapped footer instead of throwing.
 class _StandardCard extends StatelessWidget {
   const _StandardCard({required this.card});
 
@@ -111,6 +119,26 @@ class _StandardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final CatalogueProduct product = card.product;
 
+    final Widget photo = Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        CatalogueImage(
+          product: product,
+          accent: card.accent,
+          icon: card.icon,
+          borderRadius: 0,
+          onDark: false,
+          fill: true,
+        ),
+        ...badgesFor(card),
+        Positioned(
+          right: 8,
+          bottom: 8,
+          child: _AddButton(card: card, size: 32),
+        ),
+      ],
+    );
+
     return Semantics(
       button: true,
       label: card.semanticLabel,
@@ -119,62 +147,69 @@ class _StandardCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          // The photo runs edge to edge and is clipped by the card itself, so
-          // the top corners are the card's corners rather than a second, smaller
-          // radius painted inside a padded box.
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: card.surface,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Stack(
-                  children: <Widget>[
-                    CatalogueImage(
-                      product: product,
-                      accent: card.accent,
-                      icon: card.icon,
-                      borderRadius: 0,
-                      onDark: !card.onLight,
-                    ),
-                    ..._badges(card),
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: _AddButton(card: card, size: 34),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      // Price is the loudest line in the card; the name is a
-                      // caption beneath it.
-                      PriceBlock(
-                        product: product,
-                        size: 17,
-                        color: card.priceColor,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool bounded = constraints.hasBoundedHeight;
+
+              return SupremeGlassCard(
+                radius: Corners.card,
+                tone: GlassTone.cream,
+                borderColor: AppColors.goldEdge,
+                child: bounded
+                    ? Column(
+                        children: <Widget>[
+                          Expanded(flex: 6, child: photo),
+                          Expanded(flex: 5, child: _Footer(card: card)),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          AspectRatio(aspectRatio: 1, child: photo),
+                          _Footer(card: card),
+                        ],
                       ),
-                      const SizedBox(height: 3),
-                      _Name(
-                        product: product,
-                        maxLines: 2,
-                        size: 12.5,
-                        color: AppColors.mutedText,
-                      ),
-                      if (card.showMerchant) ...<Widget>[
-                        const SizedBox(height: 2),
-                        _Merchant(product: product, color: card.secondaryColor),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The ivory footer: price, name, merchant. Vertically centred inside whatever
+/// height the tile gives it, so a tall tile looks composed rather than padded
+/// out with emptiness.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.card});
+
+  final ProductCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            PriceBlock(product: card.product, size: 17, color: card.priceColor),
+            const SizedBox(height: 3),
+            _Name(
+              product: card.product,
+              maxLines: 2,
+              size: 13,
+              color: card.nameColor,
+            ),
+            if (card.showMerchant) ...<Widget>[
+              const SizedBox(height: 4),
+              _Merchant(product: card.product, color: card.secondaryColor),
+            ],
+          ],
         ),
       ),
     );
@@ -198,24 +233,27 @@ class _FeaturedCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: Container(
+          child: SupremeGlassCard(
+            radius: Corners.hero,
+            tone: GlassTone.cream,
+            selected: true,
             padding: const EdgeInsets.all(10),
-            decoration: glassSurface(radius: Glass.largeRadius, selected: true),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 SizedBox(
                   width: 118,
                   child: Stack(
+                    fit: StackFit.expand,
                     children: <Widget>[
                       CatalogueImage(
                         product: product,
                         accent: card.accent,
                         icon: card.icon,
                         borderRadius: Corners.tile,
-                        onDark: !card.onLight,
+                        onDark: false,
                       ),
-                      ..._badges(card),
+                      ...badgesFor(card),
                     ],
                   ),
                 ),
@@ -241,7 +279,7 @@ class _FeaturedCard extends StatelessWidget {
                         product: product,
                         maxLines: 3,
                         size: 14,
-                        color: AppColors.mutedText,
+                        color: card.nameColor,
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -280,9 +318,10 @@ class _CompactCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: card.surface,
+          child: SupremeGlassCard(
+            radius: Corners.card,
+            tone: GlassTone.cream,
+            borderColor: AppColors.goldEdge,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -294,9 +333,9 @@ class _CompactCard extends StatelessWidget {
                       accent: card.accent,
                       icon: card.icon,
                       borderRadius: 0,
-                      onDark: !card.onLight,
+                      onDark: false,
                     ),
-                    ..._badges(card),
+                    ...badgesFor(card),
                     Positioned(
                       right: 4,
                       top: 4,
@@ -323,8 +362,8 @@ class _CompactCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppText.bodyTight.copyWith(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: card.secondaryColor,
+                          fontWeight: FontWeight.w600,
+                          color: card.nameColor,
                         ),
                       ),
                     ],
@@ -356,24 +395,26 @@ class _HorizontalCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: Container(
+          child: SupremeGlassCard(
+            radius: Corners.card,
+            tone: GlassTone.cream,
             padding: const EdgeInsets.all(10),
-            decoration: card.surface,
             child: Row(
               children: <Widget>[
                 SizedBox(
                   width: 76,
                   height: 76,
                   child: Stack(
+                    fit: StackFit.expand,
                     children: <Widget>[
                       CatalogueImage(
                         product: product,
                         accent: card.accent,
                         icon: card.icon,
                         borderRadius: Corners.chip,
-                        onDark: !card.onLight,
+                        onDark: false,
                       ),
-                      ..._badges(card),
+                      ...badgesFor(card),
                     ],
                   ),
                 ),
@@ -385,7 +426,7 @@ class _HorizontalCard extends StatelessWidget {
                     children: <Widget>[
                       PriceBlock(product: product, size: 15, color: card.priceColor),
                       const SizedBox(height: 2),
-                      _Name(product: product, maxLines: 2, color: card.secondaryColor),
+                      _Name(product: product, maxLines: 2, color: card.nameColor),
                       if (card.showMerchant) ...<Widget>[
                         const SizedBox(height: 3),
                         _Merchant(product: product, color: card.secondaryColor),
@@ -397,7 +438,11 @@ class _HorizontalCard extends StatelessWidget {
                 if (card.onAdd != null && !card.soldOut)
                   _AddButton(card: card)
                 else
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.mutedText),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.brandInkMuted,
+                  ),
               ],
             ),
           ),
@@ -413,10 +458,11 @@ class _HorizontalCard extends StatelessWidget {
 
 /// The add-to-cart control.
 ///
-/// Gold, because it is the one action on the card; 30–34 dp because the card is
-/// small, wrapped in a padded tap target so the touch area still clears 44 dp.
-/// Out of stock hides it: the database refuses that insert and the button would
-/// be a lie.
+/// Gold, because it is the one action on the card, and deliberately small — 30
+/// to 34 dp of surface inside a 44 dp tap target, so the photograph keeps the
+/// attention (owner spec: "do not make the add-to-cart button unnecessarily
+/// large"). Out of stock hides it: the database refuses that insert and the
+/// button would be a lie.
 class _AddButton extends StatelessWidget {
   const _AddButton({required this.card, this.size = 30});
 
@@ -445,12 +491,15 @@ class _AddButton extends StatelessWidget {
               height: size,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: card.adding ? AppColors.gold.withValues(alpha: 0.55) : AppColors.gold,
+                gradient: card.adding ? null : goldFill,
+                color: card.adding ? AppColors.goldSoft : null,
                 shape: BoxShape.circle,
+                border: Border.all(color: AppColors.glassEdgeTop),
+                boxShadow: Shadows.resting,
               ),
               child: Icon(
                 card.adding ? Icons.hourglass_top_rounded : Icons.add_rounded,
-                size: size <= 30 ? 17 : 19,
+                size: size <= 30 ? 18 : 20,
                 color: card.addInk,
               ),
             ),
@@ -463,20 +512,18 @@ class _AddButton extends StatelessWidget {
 
 /// Status badges built only from real values: a discount needs a stored previous
 /// price, "out of stock" needs a stock count of zero. Nothing else is allowed.
-List<Widget> _badges(ProductCard card) {
+List<Widget> badgesFor(ProductCard card) {
   final CatalogueProduct product = card.product;
 
   return <Widget>[
     if (card.soldOut)
-      Positioned(
+      const Positioned(
         left: 8,
         top: 8,
         child: StatusBadge(
           label: 'OUT OF STOCK',
-          background: card.onLight
-              ? AppColors.brandCharcoal
-              : AppColors.deepNavy.withValues(alpha: 0.92),
-          color: card.onLight ? AppColors.brandCream : AppColors.mutedText,
+          background: AppColors.brandCharcoal,
+          color: AppColors.brandCream,
         ),
       )
     else if (product.hasDiscount)
@@ -485,8 +532,8 @@ List<Widget> _badges(ProductCard card) {
         top: 8,
         child: StatusBadge(
           label: '-${product.discountPercent}%',
-          background: card.onLight ? AppColors.brandGold : AppColors.gold,
-          color: card.onLight ? AppColors.brandCharcoal : AppColors.navy,
+          background: AppColors.brandGold,
+          color: AppColors.brandCharcoal,
         ),
       ),
   ];
@@ -503,9 +550,6 @@ class _Name extends StatelessWidget {
   final CatalogueProduct product;
   final int maxLines;
   final double size;
-
-  /// Overrides the readable default. Photo-first cards pass the muted ink so the
-  /// price above stays the loudest line.
   final Color? color;
 
   @override
@@ -516,9 +560,9 @@ class _Name extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: AppText.bodyTight.copyWith(
         fontSize: size,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         height: 1.28,
-        color: color ?? (product.inStock ? AppColors.inkOnDark : AppColors.mutedText),
+        color: color ?? AppColors.brandCharcoal,
       ),
     );
   }
@@ -536,12 +580,12 @@ class _Merchant extends StatelessWidget {
       product.businessName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppText.caption.copyWith(fontSize: 9.5, color: color),
+      style: AppText.caption.copyWith(fontSize: 10, color: color),
     );
   }
 }
 
-/// The one call-to-action a card is allowed while no cart exists: open the item.
+/// The one call-to-action the featured card carries besides the add control.
 class _OpenChip extends StatelessWidget {
   const _OpenChip();
 
@@ -550,8 +594,9 @@ class _OpenChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.gold,
+        gradient: goldFill,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.glassEdgeTop),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -561,11 +606,15 @@ class _OpenChip extends StatelessWidget {
             style: AppText.caption.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: AppColors.navy,
+              color: AppColors.brandCharcoal,
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.arrow_forward_rounded, size: 13, color: AppColors.navy),
+          const Icon(
+            Icons.arrow_forward_rounded,
+            size: 13,
+            color: AppColors.brandCharcoal,
+          ),
         ],
       ),
     );
@@ -583,32 +632,29 @@ class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({
     super.key,
     this.variant = ProductCardVariant.standard,
-    this.onLight = false,
+    this.onLight = true,
   });
 
   final ProductCardVariant variant;
 
-  /// Matches the card it stands in for, so a cream grid does not flash a dark
-  /// skeleton in.
+  /// Kept so a call site that passes it still compiles; every skeleton is now
+  /// drawn on the cream surface the real card uses.
   final bool onLight;
-
-  BoxDecoration get _surface => onLight
-      ? creamSurface(radius: Corners.card)
-      : glassSurface(radius: Corners.card);
 
   @override
   Widget build(BuildContext context) {
     if (variant == ProductCardVariant.horizontal) {
-      return Container(
+      return SupremeGlassCard(
+        radius: Corners.card,
+        reflection: false,
         padding: const EdgeInsets.all(10),
-        decoration: _surface,
         child: Row(
           children: <Widget>[
-            SkeletonBox(
+            const SkeletonBox(
               width: 76,
               height: 76,
               radius: Corners.chip,
-              color: onLight ? AppColors.brandCreamSunk : AppColors.glassBlue,
+              color: AppColors.brandCreamSunk,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -617,9 +663,9 @@ class ProductCardSkeleton extends StatelessWidget {
                 children: <Widget>[
                   SkeletonBox(width: double.infinity, height: 10),
                   const SizedBox(height: 6),
-                  SkeletonBox(width: 70, height: 9),
+                  const SkeletonBox(width: 70, height: 9),
                   const SizedBox(height: 8),
-                  SkeletonBox(width: 54, height: 11),
+                  const SkeletonBox(width: 54, height: 11),
                 ],
               ),
             ),
@@ -630,16 +676,21 @@ class ProductCardSkeleton extends StatelessWidget {
 
     // Same footprint as the photo-first card: a full-bleed square image block
     // and a short info panel, so nothing jumps when the real card arrives.
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: _surface,
+    return SupremeGlassCard(
+      radius: Corners.card,
+      reflection: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          AspectRatio(
+          const AspectRatio(
             aspectRatio: 1,
-            child: SkeletonBox(width: double.infinity, height: 0, radius: 0, expand: true),
+            child: SkeletonBox(
+              width: double.infinity,
+              height: 0,
+              radius: 0,
+              expand: true,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
@@ -647,11 +698,11 @@ class ProductCardSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                SkeletonBox(width: 66, height: 14),
+                const SkeletonBox(width: 66, height: 14),
                 const SizedBox(height: 7),
                 SkeletonBox(width: double.infinity, height: 9),
                 const SizedBox(height: 5),
-                SkeletonBox(width: 48, height: 8),
+                const SkeletonBox(width: 48, height: 8),
               ],
             ),
           ),

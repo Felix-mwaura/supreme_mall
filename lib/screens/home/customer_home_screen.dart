@@ -153,6 +153,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The floating bar must leave the screen while a keyboard is up. Before
+    // this, `Positioned(bottom: 0)` inside the resized Stack rode the keyboard
+    // upward and landed on top of the department row mid-screen (owner's
+    // screenshot, 2026-12). Sliding it out keeps the search field unobstructed
+    // and the tab bar out of the way until typing ends.
+    final bool keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     // Home opens under the emerald hero, so its status icons are light. Every
     // other tab and pushed screen starts on the cream page, which needs dark
     // icons or they disappear.
@@ -203,15 +210,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 // Only the cart can carry a badge: it is the one number the app
                 // actually knows. Orders has no badge because there are no
                 // orders to count yet.
-                child: ListenableBuilder(
-                  listenable: CartService.instance,
-                  builder: (BuildContext context, Widget? _) => GlassBottomNav(
-                    currentTab: _tab,
-                    onTabSelected: _select,
-                    badges: <NavTab, int>{
-                      if (CartService.instance.itemCount > 0)
-                        NavTab.cart: CartService.instance.itemCount,
-                    },
+                child: AnimatedSlide(
+                  offset: keyboardOpen ? const Offset(0, 1.6) : Offset.zero,
+                  duration: Motion.base,
+                  curve: Motion.curve,
+                  child: IgnorePointer(
+                    ignoring: keyboardOpen,
+                    child: ListenableBuilder(
+                      listenable: CartService.instance,
+                      builder: (BuildContext context, Widget? _) => GlassBottomNav(
+                        currentTab: _tab,
+                        onTabSelected: _select,
+                        badges: <NavTab, int>{
+                          if (CartService.instance.itemCount > 0)
+                            NavTab.cart: CartService.instance.itemCount,
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ),

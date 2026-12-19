@@ -12,8 +12,11 @@ import 'package:supreme_mall/theme/app_colors.dart';
 import 'package:supreme_mall/theme/app_text.dart';
 import 'package:supreme_mall/theme/design.dart';
 import 'package:supreme_mall/utils/money.dart';
+import 'package:supreme_mall/widgets/merchant_card.dart';
 import 'package:supreme_mall/widgets/product_card.dart';
 import 'package:supreme_mall/widgets/section_header_light.dart';
+import 'package:supreme_mall/widgets/supreme_glass.dart';
+import 'package:supreme_mall/widgets/supreme_search_field.dart';
 
 /// Customer home — Premium Dark Glass.
 ///
@@ -314,53 +317,108 @@ class _EmeraldHero extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(gradient: emeraldHero),
-      padding: EdgeInsets.fromLTRB(Gaps.lg, topInset + Gaps.sm, Gaps.lg, Gaps.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              const _BrandBlock(),
-              const SizedBox(width: Gaps.md),
-              Expanded(child: _LocationPill(area: area, onTap: onPickArea)),
-              const SizedBox(width: Gaps.sm),
-              _BellButton(onTap: onBell),
-            ],
+          // Atmospheric lighting: two static radial glows, one cool from the
+          // top-right and one warm from the bottom-left. Gradients only — no
+          // blur, no animation, so they cost nothing while the page scrolls.
+          Positioned(
+            top: -120,
+            right: -90,
+            child: _HeroGlow(size: 320, color: AppColors.whiteGlass),
           ),
-          const SizedBox(height: Gaps.lg),
-          _HeroSearch(controller: search, onSubmit: onSubmit),
-          const SizedBox(height: Gaps.xl),
-          Text(
-            'Everything you need,',
-            style: AppText.display.copyWith(fontSize: 27, color: AppColors.onEmerald),
+          Positioned(
+            bottom: -90,
+            left: -70,
+            child: _HeroGlow(size: 280, color: AppColors.glassStreakWarm),
           ),
-          Text(
-            'in one place.',
-            style: AppText.display.copyWith(fontSize: 27, color: AppColors.brandGold),
-          ),
-          Container(
-            width: 128,
-            height: 3,
-            margin: const EdgeInsets.only(top: 8),
-            decoration: BoxDecoration(
-              color: AppColors.brandGold,
-              borderRadius: BorderRadius.circular(2),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Gaps.lg,
+              topInset + Gaps.sm,
+              Gaps.lg,
+              Gaps.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const _BrandBlock(),
+                    const SizedBox(width: Gaps.md),
+                    Expanded(child: _LocationPill(area: area, onTap: onPickArea)),
+                    const SizedBox(width: Gaps.sm),
+                    _BellButton(onTap: onBell),
+                  ],
+                ),
+                const SizedBox(height: Gaps.lg),
+                _HeroSearch(controller: search, onSubmit: onSubmit),
+                const SizedBox(height: Gaps.xl),
+                Text(
+                  'Everything you need,',
+                  style: AppText.display.copyWith(
+                    fontSize: 29,
+                    color: AppColors.onEmerald,
+                  ),
+                ),
+                Text(
+                  'in one place.',
+                  style: AppText.display.copyWith(
+                    fontSize: 29,
+                    color: AppColors.brandGold,
+                  ),
+                ),
+                Container(
+                  width: 132,
+                  height: 3,
+                  margin: const EdgeInsets.only(top: 9),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandGold,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                if (name.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: Gaps.md),
+                  // The one piece of handwriting in the hero: a greeting reads
+                  // as a signature, a paragraph of script does not.
+                  Text(
+                    'Karibu, $name',
+                    style: AppText.handwrite.copyWith(
+                      fontSize: 19,
+                      color: AppColors.onEmeraldMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Gaps.lg),
+                const _PromoBanner(),
+              ],
             ),
           ),
-          if (name.isNotEmpty) ...<Widget>[
-            const SizedBox(height: Gaps.md),
-            Text(
-              'Karibu, $name',
-              style: AppText.caption.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.onEmeraldMuted,
-              ),
-            ),
-          ],
-          const SizedBox(height: Gaps.lg),
-          const _PromoBanner(),
         ],
+      ),
+    );
+  }
+}
+
+/// A soft circular light behind the hero. Static by design.
+class _HeroGlow extends StatelessWidget {
+  const _HeroGlow({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: <Color>[color, AppColors.scrimTop],
+          ),
+        ),
       ),
     );
   }
@@ -436,7 +494,7 @@ class _LocationPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
-          color: AppColors.onEmerald.withValues(alpha: 0.14),
+          color: AppColors.whiteGlass,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: AppColors.emeraldHairline),
         ),
@@ -486,7 +544,7 @@ class _BellButton extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: AppColors.onEmerald.withValues(alpha: 0.14),
+            color: AppColors.whiteGlass,
             borderRadius: BorderRadius.circular(Corners.tile),
             border: Border.all(color: AppColors.emeraldHairline),
           ),
@@ -520,8 +578,11 @@ class _BellButton extends StatelessWidget {
   }
 }
 
-/// The search field on emerald. No filter icon: this field submits a search, and
-/// a control that opens nothing is the decoration this project removes.
+/// The search field on the hero: the shared glass field, emerald-toned.
+///
+/// No filter icon — this field submits a search, and a control that opens
+/// nothing is exactly the decoration this project removes. The gold arrow only
+/// exists once there is something to submit.
 class _HeroSearch extends StatelessWidget {
   const _HeroSearch({required this.controller, required this.onSubmit});
 
@@ -530,71 +591,41 @@ class _HeroSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.onEmerald.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.emeraldHairline),
-      ),
-      child: Row(
-        children: <Widget>[
-          const Icon(Icons.search_rounded, size: 19, color: AppColors.onEmeraldMuted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onSubmitted: onSubmit,
-              textInputAction: TextInputAction.search,
-              cursorColor: AppColors.brandGold,
-              style: AppText.bodyTight.copyWith(
-                color: AppColors.onEmerald,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-              ),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: 'What are you looking for today?',
-                hintStyle: AppText.bodyTight.copyWith(
-                  color: AppColors.onEmeraldMuted,
-                  fontSize: 12.5,
+    return SupremeSearchField(
+      hint: 'What are you looking for today?',
+      controller: controller,
+      onSubmitted: onSubmit,
+      tone: SearchTone.onEmerald,
+      trailing: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (BuildContext context, TextEditingValue value, Widget? child) {
+          if (value.text.trim().isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return GestureDetector(
+            onTap: () => onSubmit(controller.text),
+            behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: 'Search',
+              child: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: goldFill,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.glassEdgeTop),
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 17,
+                  color: AppColors.brandCharcoal,
                 ),
               ),
             ),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (BuildContext context, TextEditingValue value, Widget? child) {
-              if (value.text.trim().isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return GestureDetector(
-                onTap: () => onSubmit(controller.text),
-                behavior: HitTestBehavior.opaque,
-                child: Semantics(
-                  button: true,
-                  label: 'Search',
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: goldFill,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 16,
-                      color: AppColors.brandEmerald,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -602,19 +633,20 @@ class _HeroSearch extends StatelessWidget {
 
 /// The gold banner. Brand copy only: there is no promotions table, so this
 /// states what the platform does instead of inventing an offer.
+///
+/// Supreme Liquid Glass in gold: reflections inside the rectangle, a warm
+/// streak, and the promo line in the owner's handwriting — the one place the
+/// script carries a message rather than a greeting.
 class _PromoBanner extends StatelessWidget {
   const _PromoBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.lg, Gaps.md, Gaps.lg),
-      decoration: BoxDecoration(
-        gradient: goldFill,
-        borderRadius: Corners.cardRadius,
-        border: Border.all(color: AppColors.goldSheen),
-        boxShadow: Shadows.soft,
-      ),
+    return SupremeGlassCard(
+      radius: Corners.card,
+      tone: GlassTone.gold,
+      selected: true,
+      padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.md, Gaps.md, Gaps.md),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -622,35 +654,26 @@ class _PromoBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  'One order. Multiple shops.',
-                  style: AppText.cardTitle.copyWith(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    color: AppColors.brandCharcoal,
-                  ),
-                ),
-                const SizedBox(height: 3),
+                Text('One order. Multiple shops.', style: AppText.handwritten),
+                const SizedBox(height: 2),
                 Text(
                   'Shop across your favourite local businesses',
                   style: AppText.caption.copyWith(
                     fontSize: 11,
-                    color: AppColors.brandCharcoal.withValues(alpha: 0.78),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onGoldMuted,
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: Gaps.sm),
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.brandEmerald,
-              borderRadius: BorderRadius.circular(13),
-            ),
+          // Handwritten voice, emerald tile: the one dark object on the banner,
+          // which is what makes the gold read as lit rather than flat.
+          SupremeGlassCard(
+            radius: Corners.tile,
+            tone: GlassTone.emerald,
+            padding: const EdgeInsets.all(11),
             child: const Icon(
               Icons.shopping_cart_rounded,
               size: 22,
@@ -716,48 +739,65 @@ class _CategoryTile extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: 82,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-          decoration: creamSurface(radius: Corners.tile),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: live ? AppColors.emeraldTint : AppColors.brandCreamSunk,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  department.icon,
-                  size: 17,
-                  color: live ? AppColors.brandEmerald : AppColors.brandInkMuted,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                department.shortName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: live ? AppColors.brandCharcoal : AppColors.brandInkMuted,
-                ),
-              ),
-              if (!live)
-                Text(
-                  'Soon',
-                  style: AppText.caption.copyWith(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.brandInkMuted,
+        child: SizedBox(
+          width: 84,
+          child: SupremeGlassCard(
+            radius: Corners.tile,
+            tone: GlassTone.cream,
+            // Live departments carry the gold rim that means "this works" in
+            // this app; the four on the way keep a plain hairline and a muted
+            // glyph, so nothing unavailable looks operational.
+            borderColor: live ? AppColors.goldEdge : AppColors.creamHairline,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: live ? goldFill : null,
+                    color: live ? null : AppColors.brandCreamSunk,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: live
+                          ? AppColors.glassEdgeTop
+                          : AppColors.creamHairline,
+                    ),
+                  ),
+                  child: Icon(
+                    department.icon,
+                    size: 18,
+                    color: live
+                        ? AppColors.brandCharcoal
+                        : AppColors.brandInkMuted,
                   ),
                 ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  department.shortName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: live
+                        ? AppColors.brandCharcoal
+                        : AppColors.brandInkMuted,
+                  ),
+                ),
+                if (!live)
+                  Text(
+                    'Soon',
+                    style: AppText.caption.copyWith(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandInkMuted,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -887,91 +927,91 @@ class _MerchantRow extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
+        child: SizedBox(
           width: 186,
-          clipBehavior: Clip.antiAlias,
-          decoration: creamSurface(radius: Corners.card),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              // There is no merchant photo or logo column, so the image slot is
-              // a department-tinted panel with the shop's initial. It fills with
-              // a real photograph the day the schema gains one.
-              Container(
-                height: 78,
-                width: double.infinity,
-                color: AppColors.emeraldTintSoft,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          child: SupremeGlassCard(
+            radius: Corners.card,
+            tone: GlassTone.cream,
+            borderColor: AppColors.goldEdge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // There is no merchant photo or logo column, so the image slot is
+                // a designed panel with the shop's initial and its department
+                // glyph. It fills with a real photograph the day the schema gains
+                // one — and it keeps the glass reflections, so it still reads as
+                // a surface rather than as a grey box.
+                Stack(
                   children: <Widget>[
-                    if (primary != null) ...<Widget>[
-                      Icon(primary.icon, size: 17, color: AppColors.brandEmerald),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
-                      _initial,
-                      style: AppText.cardTitle.copyWith(
-                        fontSize: 21,
-                        color: AppColors.brandEmerald,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      merchant.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.bodyTight.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        color: AppColors.brandCharcoal,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      merchant.area.isEmpty
-                          ? merchant.departmentsLabel
-                          : '${merchant.area} · ${merchant.departmentsLabel}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(
-                        fontSize: 9.5,
-                        color: AppColors.brandInkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 12,
-                          color: AppColors.brandEmerald,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Verified',
-                          style: AppText.caption.copyWith(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandEmerald,
+                    Container(
+                      height: 78,
+                      width: double.infinity,
+                      decoration: const BoxDecoration(gradient: emeraldHero),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (primary != null) ...<Widget>[
+                            Icon(
+                              primary.icon,
+                              size: 17,
+                              color: AppColors.brandGold,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            _initial,
+                            style: AppText.cardTitle.copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.onEmerald,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const Positioned.fill(
+                      child: GlassReflection(tone: GlassTone.emerald),
                     ),
                   ],
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        merchant.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyTight.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                          color: AppColors.brandCharcoal,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        merchant.area.isEmpty
+                            ? merchant.departmentsLabel
+                            : '${merchant.area} · ${merchant.departmentsLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 9.5,
+                          color: AppColors.brandInkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      const VerifiedBadge(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1004,9 +1044,11 @@ class _CartStrip extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(Gaps.lg, Gaps.lg, Gaps.lg, 0),
-          child: Container(
+          child: SupremeGlassCard(
+            radius: Corners.card,
+            tone: GlassTone.cream,
+            selected: true,
             padding: const EdgeInsets.all(Gaps.md),
-            decoration: creamSurface(radius: Corners.card, raised: true),
             child: Row(
               children: <Widget>[
                 Stack(

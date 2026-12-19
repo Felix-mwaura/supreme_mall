@@ -48,9 +48,9 @@ class RoleOptionCard extends StatelessWidget {
                 height: 42,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
+                  color: AppColors.emeraldTintSoft,
                   borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: accent.withValues(alpha: 0.32)),
+                  border: Border.all(color: AppColors.emeraldEdge),
                 ),
                 child: Icon(icon, size: 20, color: accent),
               ),
@@ -104,7 +104,7 @@ class _Action extends StatelessWidget {
             borderRadius: BorderRadius.circular(Corners.chip),
             border: primary
                 ? null
-                : Border.all(color: AppColors.gold.withValues(alpha: 0.55)),
+                : Border.all(color: AppColors.goldEdge),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
