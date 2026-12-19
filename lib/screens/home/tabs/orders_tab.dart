@@ -7,6 +7,7 @@ import '../../../theme/app_text.dart';
 import '../../../theme/design.dart';
 import '../../../utils/money.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/supreme_glass.dart';
 
 /// The customer's real orders.
 ///
