@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../theme/design.dart';
 import '../widgets/department_pill.dart';
+import '../widgets/light_ribbons.dart';
 import '../widgets/role_option_card.dart';
 import '../widgets/supreme_logo.dart';
 import 'auth/business_signup_screen.dart';
@@ -129,19 +130,12 @@ class _WelcomeHero extends StatelessWidget {
         bottom: false,
         child: Stack(
           children: <Widget>[
-            // Soft gold glow to lift the navy without adding noise.
-            Positioned(
-              top: -70,
-              right: -60,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: <Color>[Color(0x33D4A017), Color(0x00D4A017)],
-                  ),
-                ),
+            // Light ribbons, not a glow: the same angle as every other canopy,
+            // so the whole app reads as one material under one light source.
+            const Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+                child: LightRibbons(),
               ),
             ),
             Padding(

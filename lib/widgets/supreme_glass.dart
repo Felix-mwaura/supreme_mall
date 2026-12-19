@@ -163,8 +163,15 @@ class GlassReflection extends StatelessWidget {
   }
 }
 
-/// Draws the rim, streak, inner light and base shade. Cheap: no saveLayer, no
-/// blur, no shadow filter — only gradients and two rounded-rect strokes.
+/// Draws the light band, the specular streak, the shadow side and the rims.
+///
+/// Levels are tuned for "present, not loud" (device review, 2026-12): the broad
+/// band sits at 22 % white, the streak at 30 % and only in the empty upper-right
+/// of a card, the lit top rim at 35 %, the shadow side at 6 %. The reflection is
+/// always painted *behind* the child, so text and photography stay at full
+/// strength — the light passes under the price, never over it.
+///
+/// Cost: four gradients and one stroke. No saveLayer, no blur, no image filter.
 class GlassReflectionPainter extends CustomPainter {
   const GlassReflectionPainter({
     required this.radius,
@@ -182,108 +189,119 @@ class GlassReflectionPainter extends CustomPainter {
       return;
     }
 
+    final Rect rect = Offset.zero & size;
     final RRect rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
+      rect,
       Radius.circular(radius),
     );
 
     canvas.save();
     canvas.clipRRect(rrect);
 
-    // 1. The diagonal window reflection: one wide band, upper-left to
-    //    lower-right, brightest in the middle so it has no hard edges.
-    final Rect rect = Offset.zero & size;
-    final Paint streak = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: const <Color>[
-          Colors.transparent,
-          AppColors.glassStreak,
-          AppColors.glassStreak,
-          Colors.transparent,
-        ],
-        stops: const <double>[0.18, 0.42, 0.58, 0.84],
-      ).createShader(rect);
-    canvas.drawRect(rect, streak);
+    // 1. The broad band: light falling across the pane. Wide and soft on purpose
+    //    — a band you can trace the edge of reads as a stripe, not as light.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Colors.transparent,
+            AppColors.glassStreak,
+            Colors.transparent,
+          ],
+          stops: <double>[0.08, 0.5, 0.94],
+        ).createShader(rect),
+    );
 
-    // 2. Inner light along the top: the surface catching the room. White on the
-    //    emerald and gold tones, a shade warmer than paper on cream, where a
-    //    white glow on white would be invisible work.
-    final double glowHeight = size.height * 0.42;
-    final Paint topLight = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: <Color>[
-          tone == GlassTone.cream ? AppColors.whiteGlass : AppColors.glassEdgeSide,
-          Colors.transparent,
-        ],
-        stops: const <double>[0, 0.55],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, glowHeight));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, glowHeight), topLight);
+    // 2. The specular streak: narrower and brighter, but clipped to the empty
+    //    upper-right of the card so it cannot cross a name, a price or a label.
+    final Rect upperRight = Rect.fromLTRB(
+      size.width * 0.34,
+      0,
+      size.width,
+      size.height * 0.78,
+    );
+    canvas.save();
+    canvas.clipRect(upperRight);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Colors.transparent,
+            AppColors.glassSpecular,
+            Colors.transparent,
+          ],
+          stops: <double>[0.44, 0.58, 0.72],
+        ).createShader(rect),
+    );
+    canvas.restore();
 
-    // 3. Base shade: the card's own contact shading, inside its bottom edge.
-    //    Only on the light tones — a dark base on emerald would muddy it.
+    // 3. Shadow side: the opposite of the light, inside the bottom edge. This is
+    //    what gives the pane thickness without a gradient wash over the content.
     if (tone != GlassTone.emerald) {
       final double baseHeight = size.height * 0.34;
-      final Paint baseShade = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: const <Color>[
-            Colors.transparent,
-            AppColors.glassInnerShade,
-          ],
-        ).createShader(
-          Rect.fromLTWH(0, size.height - baseHeight, size.width, baseHeight),
-        );
       canvas.drawRect(
         Rect.fromLTWH(0, size.height - baseHeight, size.width, baseHeight),
-        baseShade,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Colors.transparent,
+              AppColors.glassBaseShade,
+            ],
+          ).createShader(
+            Rect.fromLTWH(0, 0, size.width, baseHeight),
+          ),
       );
     }
 
-    // 4. A warm gold streak, only where gold belongs: on selected cards and on
-    //    the gold banner. Two thin bands, not a wash.
-    if (selected || tone == GlassTone.gold) {
-      final Paint warm = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: const <Color>[
-            Colors.transparent,
-            AppColors.glassStreakWarm,
-            Colors.transparent,
-          ],
-          stops: const <double>[0.55, 0.72, 0.9],
-        ).createShader(rect);
-      canvas.drawRect(rect, warm);
+    // 4. A warm streak, only where gold belongs: the banner and selected cards.
+    if (selected || tone == GlassTone.gold || tone == GlassTone.emerald) {
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              Colors.transparent,
+              AppColors.glassStreakWarm,
+              Colors.transparent,
+            ],
+            stops: <double>[0.52, 0.70, 0.88],
+          ).createShader(rect),
+      );
     }
 
     canvas.restore();
 
-    // 5. The rims. Top edge bright and full width; sides faint; the bottom is
-    //    left dark so the card has a base.
+    // 5. The rims. A lit top edge is the strongest "this is a surface" cue there
+    //    is, so it stays visible but quiet; the sides are almost nothing and the
+    //    bottom is left dark, which is what lets the card sit on its shadow.
     final Paint topRim = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..shader = LinearGradient(
+      ..strokeWidth = 1.5
+      ..shader = const LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
-        colors: const <Color>[
-          AppColors.glassEdgeSide,
+        colors: <Color>[
+          Colors.transparent,
           AppColors.glassEdgeTop,
           AppColors.glassEdgeTop,
-          AppColors.glassEdgeSide,
+          Colors.transparent,
         ],
-        stops: const <double>[0, 0.25, 0.7, 1],
+        stops: <double>[0, 0.25, 0.7, 1],
       ).createShader(Rect.fromLTWH(0, 0, size.width, 2));
 
-    // Clip a hairline strip off the top of the rrect so only the top rim paints.
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, 1.6));
-    canvas.drawRRect(rrect.deflate(0.7), topRim);
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, 1.8));
+    canvas.drawRRect(rrect.deflate(0.8), topRim);
     canvas.restore();
 
     if (selected) {
