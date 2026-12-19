@@ -47,7 +47,7 @@ class CartTab extends StatelessWidget {
 
           return RefreshIndicator(
             color: AppColors.emerald,
-            backgroundColor: AppColors.deepNavy,
+            backgroundColor: AppColors.brandEmerald,
             onRefresh: _cart.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

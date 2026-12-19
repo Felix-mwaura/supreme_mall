@@ -300,7 +300,7 @@ class _PriceBarState extends State<_PriceBar> {
                 ? '${_quantity == 1 ? _product.name : '$_quantity × ${_product.name}'} added to your cart'
                 : (CartService.instance.error ?? 'Could not add this item.'),
           ),
-          backgroundColor: ok ? AppColors.deepNavy : const Color(0xFF8E1B12),
+          backgroundColor: ok ? AppColors.brandEmerald : const Color(0xFF8E1B12),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         ),

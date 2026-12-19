@@ -58,7 +58,7 @@ class _OrdersTabState extends State<OrdersTab> {
 
           return RefreshIndicator(
             color: AppColors.emerald,
-            backgroundColor: AppColors.deepNavy,
+            backgroundColor: AppColors.brandEmerald,
             onRefresh: _reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

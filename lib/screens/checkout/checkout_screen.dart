@@ -80,7 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ..showSnackBar(
           SnackBar(
             content: const Text('Order placed. The shop will confirm it.'),
-            backgroundColor: AppColors.deepNavy,
+            backgroundColor: AppColors.brandEmerald,
             behavior: SnackBarBehavior.floating,
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           ),
