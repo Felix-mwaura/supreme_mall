@@ -5,6 +5,7 @@ import '../../../config/app_info.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
 import '../../../widgets/dark_surface.dart';
+import '../../../widgets/supreme_glass.dart';
 
 /// Profile tab — the signed-in person, their permissions and support links.
 ///
@@ -261,12 +262,15 @@ class _Row extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: SupremeGlassCard(
+        radius: 14,
+        tone: GlassTone.cream,
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-        decoration: darkSurface(radius: 14),
         child: Row(
           children: <Widget>[
-            Icon(icon, size: 17, color: AppColors.inkMutedOnDark),
+            // Emerald account accents, per the owner spec: the rows belong to
+            // the brand without a second colour appearing on the screen.
+            Icon(icon, size: 17, color: AppColors.brandEmerald),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
