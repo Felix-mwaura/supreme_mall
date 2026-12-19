@@ -26,23 +26,14 @@ void main() {
     await pumpShell(tester);
 
     expect(currentTab(tester), NavTab.home);
-    expect(find.text('Search shops, food, produce'), findsOneWidget);
+    expect(find.text('What are you looking for today?'), findsOneWidget);
     // The area chip invites a choice until the profile supplies one.
     expect(find.text('Choose area'), findsOneWidget);
-    // Departments are presented as the services they are.
-    expect(find.text('Services'), findsOneWidget);
-
-    // The home feed is a lazy ListView, so anything below the fold of the
-    // 800x600 test surface does not exist until it is scrolled into existence.
-    // Scroll to the chip rather than assuming a fixed offset: the feed gains and
-    // loses blocks as the design changes.
-    await tester.scrollUntilVisible(
-      find.text('SOON').first,
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('SOON'), findsWidgets);
+    // Departments are the shortcuts under the hero; the four that are not open
+    // yet say so in plain words.
+    expect(find.text('Shopping'), findsWidgets);
+    expect(find.text('Soon'), findsWidgets);
+    expect(find.text('Popular near you'), findsOneWidget);
   });
 
   testWidgets('navigation switches between the four tabs', (WidgetTester tester) async {
@@ -77,11 +68,10 @@ void main() {
     await pumpShell(tester);
 
     // The Home tab scrolls and "See all" sits below the fold of the default
-    // 800x600 test surface, inside a lazy list — it is not in the tree until it
-    // is scrolled into existence.
+    // 800x600 test surface. Scroll to it rather than assuming a fixed offset.
     await tester.scrollUntilVisible(
       find.text('See all'),
-      240,
+      220,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();

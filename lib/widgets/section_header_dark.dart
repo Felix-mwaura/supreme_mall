@@ -72,7 +72,7 @@ class SectionHeaderDark extends StatelessWidget {
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: Gaps.xs),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: AppColors.gold,
+                foregroundColor: AppColors.goldInk,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -82,11 +82,11 @@ class SectionHeaderDark extends StatelessWidget {
                     style: AppText.caption.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.gold,
+                      color: AppColors.goldInk,
                     ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.gold),
+                  const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.goldInk),
                 ],
               ),
             ),

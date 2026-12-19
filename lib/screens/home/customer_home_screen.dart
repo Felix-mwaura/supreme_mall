@@ -153,9 +153,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Every surface is dark now, so the status bar is always light-on-dark.
+    // Home opens under the emerald hero, so its status icons are light. Every
+    // other tab and pushed screen starts on the cream page, which needs dark
+    // icons or they disappear.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: _tab == NavTab.home ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.midnight,
         body: DecoratedBox(

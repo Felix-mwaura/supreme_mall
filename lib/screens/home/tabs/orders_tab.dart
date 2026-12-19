@@ -57,8 +57,8 @@ class _OrdersTabState extends State<OrdersTab> {
           final bool loading = snapshot.connectionState == ConnectionState.waiting;
 
           return RefreshIndicator(
-            color: AppColors.gold,
-            backgroundColor: AppColors.deepNavy,
+            color: AppColors.emerald,
+            backgroundColor: AppColors.brandEmerald,
             onRefresh: _reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -189,7 +189,7 @@ class _OrderCard extends StatelessWidget {
                   style: AppText.caption.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: cancelled ? AppColors.mutedText : AppColors.gold,
+                    color: cancelled ? AppColors.mutedText : AppColors.goldInk,
                   ),
                 ),
               ],
@@ -233,9 +233,9 @@ class _StatusChip extends StatelessWidget {
       case OrderStatus.received:
         return AppColors.sky;
       case OrderStatus.preparing:
-        return AppColors.gold;
+        return AppColors.goldInk;
       case OrderStatus.onTheWay:
-        return AppColors.gold;
+        return AppColors.goldInk;
       case OrderStatus.delivered:
         return AppColors.emerald;
       case OrderStatus.cancelled:

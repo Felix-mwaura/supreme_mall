@@ -76,7 +76,7 @@ class DarkChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = selected ? AppColors.gold : AppColors.inkMutedOnDark;
+    final Color ink = selected ? AppColors.goldInk : AppColors.inkMutedOnDark;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

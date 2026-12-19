@@ -154,7 +154,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
           const SizedBox(height: 8),
           Expanded(
             child: RefreshIndicator(
-              color: AppColors.gold,
+              color: AppColors.emerald,
               backgroundColor: AppColors.surface,
               onRefresh: () async {
                 _reload();
@@ -200,7 +200,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                           label: 'Try again',
                           onPressed: _reload,
                           background: AppColors.surface,
-                          foreground: AppColors.gold,
+                          foreground: AppColors.goldInk,
                         ),
                       ],
                     );

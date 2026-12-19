@@ -1,4 +1,8 @@
-# Theme direction — Navy & Gold (locked)
+# Theme direction — Navy & Gold (superseded 2026-11)
+
+> **Superseded.** The owner replaced this direction with the emerald system in
+> `docs/design/theme-emerald-gold/theme-spec.md`. This file is kept as history:
+> it explains the glass recipe the app was built on.
 
 Chosen by the owner after four visual rounds. This file records the decision so
 implementation does not drift back to the pale ivory direction.

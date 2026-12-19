@@ -58,8 +58,9 @@ These come from the project owner and have cost real work when ignored.
 
 1. **Do not redesign or rewrite.** Fix the specific problem you were asked about.
    No drive-by refactors, no "while I was in there" screen rebuilds.
-2. **The brand is fixed.** Supreme Navy `#0B2D5B`, Ivory `#F8FAFC`, Royal Gold
-   `#D4A017`, Emerald `#27AE60`, Sky `#3498DB`, Charcoal `#4B5563`
+2. **The brand is fixed.** Deep Emerald `#173F35`, Golden Yellow `#F9B928`
+   (fills) and `#8A6508` (gold as ink on cream), Off-white `#F7F6F0`, Charcoal
+   `#252A29`, Accent Orange `#F47732`
    (`lib/theme/app_colors.dart`). Department accents stay as they are. Department
    accent ≠ theme: never re-theme a screen per department.
 3. **Do not change navigation** — the four-tab customer shell

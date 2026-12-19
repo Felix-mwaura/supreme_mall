@@ -117,7 +117,7 @@ class SignupResultScreen extends StatelessWidget {
                 Text(
                   eyebrow.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: AppText.sectionLabel.copyWith(color: AppColors.gold),
+                  style: AppText.sectionLabel.copyWith(color: AppColors.goldInk),
                 ),
                 const SizedBox(height: 10),
                 Text(

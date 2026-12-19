@@ -53,17 +53,15 @@ class GlassBottomNav extends StatelessWidget {
     final Widget bar = Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 6),
+      // Emerald, the brand anchor from the design prompt.
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[
-            AppColors.glassBlue.withValues(alpha: 0.82),
-            AppColors.deepNavy.withValues(alpha: 0.94),
-          ],
+          colors: <Color>[AppColors.brandEmeraldLift, AppColors.brandEmerald],
         ),
         borderRadius: BorderRadius.circular(Corners.bar),
-        border: Border.all(color: AppColors.glassBorder),
+        border: Border.all(color: AppColors.emeraldHairline),
       ),
       child: Row(
         children: _tabs.map((_TabSpec spec) {
@@ -82,12 +80,10 @@ class GlassBottomNav extends StatelessWidget {
                   duration: Motion.base,
                   curve: Motion.curve,
                   margin: const EdgeInsets.symmetric(vertical: 6),
-                  // The selected tab is a filled gold pill with navy ink, the
-                  // one place in the bar where gold is allowed to be solid.
-                  decoration: BoxDecoration(
-                    color: active ? AppColors.gold : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Corners.bar),
-                  ),
+                  // The selected tab carries gold ink and a short gold rule, as
+                  // the reference shows: gold marks state, it does not flood the
+                  // bar.
+                  decoration: const BoxDecoration(color: Colors.transparent),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
@@ -97,7 +93,7 @@ class GlassBottomNav extends StatelessWidget {
                           Icon(
                             active ? spec.activeIcon : spec.icon,
                             size: 21,
-                            color: active ? AppColors.navy : AppColors.mutedText,
+                            color: active ? AppColors.brandGold : AppColors.onEmeraldMuted,
                           ),
                           if (badge > 0)
                             Positioned(
@@ -106,13 +102,8 @@ class GlassBottomNav extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                 decoration: BoxDecoration(
-                                  // Gold on gold disappears: the badge flips to
-                                  // navy while its tab is the selected pill.
-                                  color: active ? AppColors.deepNavy : AppColors.gold,
+                                  color: AppColors.brandGold,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: active
-                                      ? Border.all(color: AppColors.gold)
-                                      : null,
                                 ),
                                 child: Text(
                                   '$badge',
@@ -120,7 +111,7 @@ class GlassBottomNav extends StatelessWidget {
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w800,
                                     height: 1.2,
-                                    color: active ? AppColors.gold : AppColors.navy,
+                                    color: AppColors.brandEmerald,
                                   ),
                                 ),
                               ),
@@ -137,9 +128,20 @@ class GlassBottomNav extends StatelessWidget {
                           height: 1.1,
                           letterSpacing: 0.1,
                           fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                          color: active ? AppColors.navy : AppColors.mutedText,
+                          color: active ? AppColors.brandGold : AppColors.onEmeraldMuted,
                         ),
                       ),
+                      if (active) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Container(
+                          width: 16,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: AppColors.brandGold,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

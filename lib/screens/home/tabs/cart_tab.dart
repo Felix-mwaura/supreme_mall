@@ -46,8 +46,8 @@ class CartTab extends StatelessWidget {
           final Cart cart = _cart.cart;
 
           return RefreshIndicator(
-            color: AppColors.gold,
-            backgroundColor: AppColors.deepNavy,
+            color: AppColors.emerald,
+            backgroundColor: AppColors.brandEmerald,
             onRefresh: _cart.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -221,7 +221,7 @@ class _CartRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       'Out of stock — remove to check out later',
-                      style: AppText.caption.copyWith(fontSize: 10, color: AppColors.gold),
+                      style: AppText.caption.copyWith(fontSize: 10, color: AppColors.goldInk),
                     ),
                   ),
                 const SizedBox(height: Gaps.sm),
@@ -239,7 +239,7 @@ class _CartRow extends StatelessWidget {
                       style: AppText.caption.copyWith(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.gold,
+                        color: AppColors.goldInk,
                       ),
                     ),
                   ],

@@ -10,60 +10,95 @@ import 'package:flutter/material.dart';
 class AppColors {
   const AppColors._();
 
+  // NOTE (2026-11 emerald redesign): the legacy names below — navy, midnight,
+  // deepNavy, inkOnDark, mutedText, glassBlue, canvas… — now resolve to the
+  // owner's emerald palette. Screens keep working while they are migrated one at
+  // a time, and the `brand*` tokens further down are the names new work uses.
+
   // Foundation
-  static const Color navy = Color(0xFF0B2D5B);
-  static const Color navyDeep = Color(0xFF071E3D);
-  static const Color navyLift = Color(0xFF16407C);
-  static const Color ivory = Color(0xFFF8FAFC);
+  static const Color navy = Color(0xFF173F35); // now brand emerald
+  static const Color navyDeep = Color(0xFF0F2C25); // brand emerald deep
+  static const Color navyLift = Color(0xFF1F5145); // brand emerald lift
+  static const Color ivory = Color(0xFFF7F6F0); // brand cream
 
   // Highlights + service accents
-  static const Color gold = Color(0xFFD4A017);
-  static const Color goldInk = Color(0xFF9A7208); // gold dark enough for text
-  static const Color emerald = Color(0xFF27AE60);
+  static const Color gold = Color(0xFFF9B928); // brand gold (fills)
+  static const Color goldInk = Color(0xFF8A6508); // brandGoldDeep: gold that reads on cream
+  static const Color emerald = Color(0xFF173F35); // success ink on cream
   static const Color sky = Color(0xFF3498DB);
 
   // Supporting text + neutrals
-  static const Color charcoal = Color(0xFF4B5563);
-  static const Color slate = Color(0xFF8A97A8);
-  static const Color line = Color(0xFFE3E9F2);
+  static const Color charcoal = Color(0xFF252A29); // brand charcoal
+  static const Color slate = Color(0xFF6C7370); // brand muted ink
+  static const Color line = Color(0x1A252A29); // charcoal @ 10 %
   static const Color white = Color(0xFFFFFFFF);
 
   // Translucent helpers (kept as const literals so no deprecated
   // withOpacity / withValues calls are needed anywhere in the codebase).
-  static const Color navySoft = Color(0x140B2D5B); // navy @ 8%
-  static const Color goldSoft = Color(0x26D4A017); // gold @ 15%
-  static const Color emeraldSoft = Color(0x1F27AE60);
+  static const Color navySoft = Color(0x14173F35); // emerald @ 8%
+  static const Color goldSoft = Color(0x3DF9B928); // brand gold @ 24%
+  static const Color emeraldSoft = Color(0x26173F35);
   static const Color skySoft = Color(0x1F3498DB);
   static const Color whiteGlass = Color(0x1FFFFFFF); // white @ 12%
-  static const Color whiteFaint = Color(0x12FFFFFF); // white @ 7%
+  static const Color whiteFaint = Color(0x1A252A29); // charcoal @ 10 % (was white on dark)
   static const Color whiteMuted = Color(0x8AFFFFFF); // white @ 54%
-  static const Color hairline = Color(0x1FFFFFFF);
+  static const Color hairline = Color(0x1A252A29);
 
   // --- Dark "Bento" surfaces (customer dashboard) -------------------------
   // Navy is the canvas here, so department accents must come from the bright
   // end of the palette; navy itself would disappear against the background.
-  static const Color canvas = Color(0xFF071E3D);
-  static const Color canvasDeep = Color(0xFF041123);
-  static const Color surface = Color(0xFF0F2E52);
-  static const Color surfaceRaised = Color(0xFF143A66);
-  static const Color hairlineDark = Color(0x1AFFFFFF); // white @ 10%
-  static const Color inkOnDark = Color(0xFFF2F6FC);
-  static const Color inkMutedOnDark = Color(0xFFAFC3DC);
+  static const Color canvas = Color(0xFFF7F6F0); // brand cream
+  static const Color canvasDeep = Color(0xFFEFEEE6); // brand cream sunk
+  static const Color surface = Color(0xFFEFEEE6); // cream sunk
+  static const Color surfaceRaised = Color(0xFFFFFFFF);
+  static const Color hairlineDark = Color(0x1A252A29); // charcoal @ 10 %
+  static const Color inkOnDark = Color(0xFF252A29); // brand charcoal
+  static const Color inkMutedOnDark = Color(0xFF6C7370); // brand muted ink
 
   // --- Premium Dark Glass (owner spec, 2026-12) -----------------------------
   // Supporting UI tones only. They are the navy family continued downward, not a
   // second palette: every brand colour above stays exactly as it is, and gold
   // remains reserved for CTAs, active states and important prices.
-  static const Color midnight = Color(0xFF061A33); // app background
-  static const Color deepNavy = Color(0xFF0A2342); // deep surface
-  static const Color glassBlue = Color(0xFF16416B); // glass card, used translucent
-  static const Color mutedText = Color(0xFFB8C7D9); // secondary text on dark
-  static const Color glassBorder = Color(0x24FFFFFF); // white 14 %
-  static const Color glassDivider = Color(0x1AFFFFFF); // white 10 %
-  static const Color ambientGold = Color(0x1FD4A017); // gold 12 %, light bloom
+  static const Color midnight = Color(0xFFF7F6F0); // app background: brand cream
+  static const Color deepNavy = Color(0xFFFFFFFF); // card surface: white
+  static const Color glassBlue = Color(0xFFEFEEE6); // skeleton block on cream
+  static const Color mutedText = Color(0xFF6C7370); // secondary text on cream
+  static const Color glassBorder = Color(0x1A252A29); // charcoal @ 10 %
+  static const Color glassDivider = Color(0x1A252A29);
+  static const Color ambientGold = Color(0x33F9B928); // gold bloom
+
+  // --- Emerald & Gold (owner redesign, 2026-11) ----------------------------
+  // The palette from the owner's design prompt, in its own names. Navy stays
+  // above until the last screen is migrated, so no screen can half-change.
+  //
+  // Emerald anchors the brand (header, hero, navigation), gold carries the
+  // action, off-white holds the content. `brandGoldDeep` exists because a
+  // #F9B928 label on #F7F6F0 fails contrast: fills use `brandGold`, text uses
+  // `brandGoldDeep`.
+  static const Color brandEmerald = Color(0xFF173F35);
+  static const Color brandEmeraldDeep = Color(0xFF0F2C25);
+  static const Color brandEmeraldLift = Color(0xFF1F5145);
+  static const Color brandGold = Color(0xFFF9B928);
+  static const Color brandGoldDeep = Color(0xFF8A6508);
+  static const Color brandCream = Color(0xFFF7F6F0);
+  static const Color brandCreamSunk = Color(0xFFEFEEE6);
+  static const Color brandCharcoal = Color(0xFF252A29);
+  static const Color brandInkMuted = Color(0xFF6C7370);
+  static const Color brandOrange = Color(0xFFF47732);
+
+  // Materials, kept as const so no widget needs withValues for the palette.
+  static const Color creamCard = Color(0xF7FFFFFF); // white glass on cream
+  static const Color creamCardRaised = Color(0xFFFFFFFF);
+  static const Color creamHairline = Color(0x1A252A29); // charcoal @ 10 %
+  static const Color emeraldTint = Color(0x26173F35); // emerald @ 15 %
+  static const Color emeraldTintSoft = Color(0x14173F35); // emerald @ 8 %
+  static const Color onEmerald = Color(0xFFF7F6F0);
+  static const Color onEmeraldMuted = Color(0xCCF7F6F0); // cream @ 80 %
+  static const Color emeraldHairline = Color(0x33FFFFFF); // white @ 20 %
+  static const Color goldSheen = Color(0x66FFFFFF); // highlight inside gold
 
   // Glass navigation
-  static const Color glassFill = Color(0xB80B2D5B); // navy @ 72%
-  static const Color glassFillDeep = Color(0xE6071E3D); // navy @ 90%
-  static const Color glassEdge = Color(0x24FFFFFF);
+  static const Color glassFill = Color(0xF2173F35); // emerald @ 95 %
+  static const Color glassFillDeep = Color(0xFF0F2C25);
+  static const Color glassEdge = Color(0x33FFFFFF);
 }

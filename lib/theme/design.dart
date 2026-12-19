@@ -73,6 +73,17 @@ class Shadows {
     ),
   ];
 
+  /// Shadow for the cream surfaces. Emerald-tinted rather than black: a grey
+  /// shadow on off-white reads as dirt.
+  static const List<BoxShadow> soft = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x14173F35),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: Offset(0, 8),
+    ),
+  ];
+
   static const List<BoxShadow> floating = <BoxShadow>[
     BoxShadow(
       color: Color(0x1F0B2D5B),
@@ -116,20 +127,9 @@ BoxDecoration glassSurface({
   bool selected = false,
   bool raised = false,
 }) {
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: <Color>[
-        AppColors.glassBlue.withValues(alpha: raised ? 0.86 : 0.78),
-        AppColors.deepNavy.withValues(alpha: 0.90),
-      ],
-    ),
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: selected ? AppColors.gold.withValues(alpha: 0.55) : AppColors.glassBorder,
-    ),
-  );
+  // Legacy name, emerald result: the card is white on cream, with a charcoal
+  // hairline and one soft emerald shadow. `selected` keeps the gold edge.
+  return creamSurface(radius: radius, raised: raised, emerald: selected);
 }
 
 /// The page background: one restrained vertical gradient for the whole app.
@@ -138,9 +138,57 @@ BoxDecoration glassSurface({
 const LinearGradient midnightBackground = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: <Color>[AppColors.midnight, Color(0xFF04101F), AppColors.deepNavy],
+  colors: <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
+);
+
+/// The emerald system the owner's design prompt defines.
+///
+/// Emerald is the anchor: the header, the hero and the navigation. Gold is the
+/// action. Off-white is where reading happens. These live beside the navy
+/// materials so screens migrate one at a time instead of half-changing.
+const LinearGradient emeraldPage = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
+);
+
+/// The hero and header block: emerald deepening towards the bottom, with room
+/// for the gold headline to sit on top of it.
+const LinearGradient emeraldHero = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: <Color>[
+    AppColors.brandEmeraldLift,
+    AppColors.brandEmerald,
+    AppColors.brandEmeraldDeep,
+  ],
   stops: <double>[0, 0.55, 1],
 );
+
+/// A gold banner or call to action: bright at the top-left, deeper at the
+/// bottom-right, so a flat fill still reads as a physical surface.
+const LinearGradient goldFill = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: <Color>[AppColors.brandGold, Color(0xFFE9A516)],
+);
+
+/// A content card on the cream page: white glass, a hairline, and one soft
+/// emerald shadow. No blur — the cream page has nothing to blur.
+BoxDecoration creamSurface({
+  double radius = Corners.card,
+  bool raised = false,
+  bool emerald = false,
+}) {
+  return BoxDecoration(
+    color: raised ? AppColors.creamCardRaised : AppColors.creamCard,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+      color: emerald ? AppColors.emeraldTint : AppColors.creamHairline,
+    ),
+    boxShadow: Shadows.soft,
+  );
+}
 
 /// Blur budget, in one place. Only prominent surfaces (nav bar, hero panels)
 /// are allowed a real [BackdropFilter]; everything else uses the translucent

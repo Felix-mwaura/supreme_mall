@@ -125,7 +125,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
                 ? '${product.name} added to your cart'
                 : (CartService.instance.error ?? 'Could not add this item.'),
           ),
-          backgroundColor: ok ? AppColors.deepNavy : const Color(0xFF8E1B12),
+          backgroundColor: ok ? AppColors.brandEmerald : const Color(0xFF8E1B12),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           action: ok
@@ -147,7 +147,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
         : 'Approved ${widget.department.shortName.toLowerCase()} merchants';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
         body: SafeArea(
@@ -210,7 +210,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
               const SizedBox(height: 4),
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.gold,
+                  color: AppColors.emerald,
                   backgroundColor: AppColors.surface,
                   onRefresh: () async {
                     _reload();
@@ -247,7 +247,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
                               label: 'Try again',
                               onPressed: _reload,
                               background: AppColors.surface,
-                              foreground: AppColors.gold,
+                              foreground: AppColors.goldInk,
                             ),
                           ],
                         );
