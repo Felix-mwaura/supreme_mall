@@ -266,9 +266,9 @@ class _AccountCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.gold.withValues(alpha: 0.16),
+                  color: AppColors.goldSoft,
                   borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
+                  border: Border.all(color: AppColors.goldEdge),
                 ),
                 child: Text(
                   'FREE',
@@ -319,9 +319,9 @@ class _VerificationNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.emerald.withValues(alpha: 0.12),
+        color: AppColors.emeraldTintSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.emerald.withValues(alpha: 0.30)),
+        border: Border.all(color: AppColors.emeraldEdge),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

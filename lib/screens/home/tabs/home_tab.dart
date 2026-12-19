@@ -12,6 +12,7 @@ import 'package:supreme_mall/theme/app_colors.dart';
 import 'package:supreme_mall/theme/app_text.dart';
 import 'package:supreme_mall/theme/design.dart';
 import 'package:supreme_mall/utils/money.dart';
+import 'package:supreme_mall/widgets/merchant_card.dart';
 import 'package:supreme_mall/widgets/product_card.dart';
 import 'package:supreme_mall/widgets/section_header_light.dart';
 import 'package:supreme_mall/widgets/supreme_glass.dart';
@@ -926,91 +927,91 @@ class _MerchantRow extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
+        child: SizedBox(
           width: 186,
-          clipBehavior: Clip.antiAlias,
-          decoration: creamSurface(radius: Corners.card),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              // There is no merchant photo or logo column, so the image slot is
-              // a department-tinted panel with the shop's initial. It fills with
-              // a real photograph the day the schema gains one.
-              Container(
-                height: 78,
-                width: double.infinity,
-                color: AppColors.emeraldTintSoft,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          child: SupremeGlassCard(
+            radius: Corners.card,
+            tone: GlassTone.cream,
+            borderColor: AppColors.goldEdge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // There is no merchant photo or logo column, so the image slot is
+                // a designed panel with the shop's initial and its department
+                // glyph. It fills with a real photograph the day the schema gains
+                // one — and it keeps the glass reflections, so it still reads as
+                // a surface rather than as a grey box.
+                Stack(
                   children: <Widget>[
-                    if (primary != null) ...<Widget>[
-                      Icon(primary.icon, size: 17, color: AppColors.brandEmerald),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
-                      _initial,
-                      style: AppText.cardTitle.copyWith(
-                        fontSize: 21,
-                        color: AppColors.brandEmerald,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      merchant.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.bodyTight.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        color: AppColors.brandCharcoal,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      merchant.area.isEmpty
-                          ? merchant.departmentsLabel
-                          : '${merchant.area} · ${merchant.departmentsLabel}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(
-                        fontSize: 9.5,
-                        color: AppColors.brandInkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 12,
-                          color: AppColors.brandEmerald,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Verified',
-                          style: AppText.caption.copyWith(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandEmerald,
+                    Container(
+                      height: 78,
+                      width: double.infinity,
+                      decoration: const BoxDecoration(gradient: emeraldHero),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (primary != null) ...<Widget>[
+                            Icon(
+                              primary.icon,
+                              size: 17,
+                              color: AppColors.brandGold,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            _initial,
+                            style: AppText.cardTitle.copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.onEmerald,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const Positioned.fill(
+                      child: GlassReflection(tone: GlassTone.emerald),
                     ),
                   ],
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        merchant.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyTight.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                          color: AppColors.brandCharcoal,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        merchant.area.isEmpty
+                            ? merchant.departmentsLabel
+                            : '${merchant.area} · ${merchant.departmentsLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          fontSize: 9.5,
+                          color: AppColors.brandInkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      const VerifiedBadge(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

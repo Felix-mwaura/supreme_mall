@@ -132,4 +132,9 @@ class AppColors {
   // and its secondary line is a warm brown rather than grey.
   static const Color onGold = Color(0xFF252A29);
   static const Color onGoldMuted = Color(0xB3252A29); // charcoal @ 70 %
+  // Destructive states. Error red stays its own semantic colour — this is not a
+  // brand accent — but it is a token so no widget blends it inline.
+  static const Color errorInk = Color(0xFF8E1B12);
+  static const Color errorFill = Color(0x2E8E1B12); // error @ 18 %
+  static const Color errorEdge = Color(0x808E1B12); // error @ 50 %
 }

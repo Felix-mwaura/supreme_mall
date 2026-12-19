@@ -32,7 +32,10 @@ class SkeletonBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget box = DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.55),
+        // The colour arrives already at the right tone (brandCreamSunk on
+        // cream); blending an alpha here was the last withValues call left in
+        // the widget layer.
+        color: color,
         borderRadius: BorderRadius.circular(radius),
       ),
     );

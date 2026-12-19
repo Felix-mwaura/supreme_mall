@@ -422,8 +422,8 @@ class _PayBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 decoration: BoxDecoration(
                   color: !enabled
-                      ? AppColors.gold.withValues(alpha: 0.45)
-                      : (placing ? AppColors.gold.withValues(alpha: 0.55) : AppColors.gold),
+                      ? AppColors.goldSoft
+                      : (placing ? AppColors.goldSoft : AppColors.gold),
                   borderRadius: BorderRadius.circular(Corners.chip),
                 ),
                 child: Text(
@@ -449,9 +449,9 @@ class _ErrorPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Gaps.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF8E1B12).withValues(alpha: 0.18),
+        color: AppColors.errorFill,
         borderRadius: BorderRadius.circular(Corners.chip),
-        border: Border.all(color: const Color(0xFF8E1B12).withValues(alpha: 0.5)),
+        border: Border.all(color: AppColors.errorEdge),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
