@@ -61,13 +61,25 @@ cream.
 | Six categories (Groceries, Fashion, Pharmacy…) | The seven real departments: Shopping, Food, Fresh, Rides, Boda, Errands, Home | Departments come from `supremeDepartments`; the last four are marked `Soon` |
 | Four-tab nav | Five: Home, Categories, Cart, Orders, Profile | The cart is live and has its own tab; the cart strip remains a shortcut |
 
-## Migration order
+## Migration status — complete
 
-1. Tokens and materials (this commit) — no visual change.
-2. Home + floating nav.
-3. Storefront and product detail.
-4. Cart, Orders, Checkout.
-5. Welcome, sign-in, sign-up, Profile, business status.
+1. Tokens and materials — done.
+2. Home + floating nav — done (hero, category shortcuts, merchant cards, cart
+   strip, emerald nav with gold for the active tab).
+3. Every other screen — done by flipping the legacy tokens in `AppColors` to
+   these values and the two shared materials (`glassSurface` now paints the
+   cream card, `midnightBackground` the cream page). Storefront, product detail,
+   cart, orders, checkout, welcome, sign-in, sign-up, profile and the business
+   status screen therefore all render on cream with emerald and gold.
 
-Nothing is half-migrated on purpose: each step moves whole screens, and the
-navy tokens stay in `AppColors` until the last one is done.
+The legacy names (`navy`, `midnight`, `deepNavy`, `inkOnDark`, `mutedText`,
+`canvas`, `glassSurface`) are kept as aliases so no screen was left half-styled;
+new work should use the `brand*` tokens, and the aliases can be renamed away
+file by file.
+
+### Follow-ups worth doing
+
+- Rename the aliases (`DarkSectionLabel`, `DarkChip`, `DarkEmptyState`,
+  `darkSurface`, `SectionHeaderDark`, `glassSurface`) once nothing else changes.
+- Real merchant photos and rating data would light up the card slots that are
+  currently department tint / absent.

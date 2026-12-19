@@ -115,8 +115,11 @@ The deployed schema is reproduced for review in `supabase/migrations/`
   (three stores, 17 products, two out of stock and one inactive, so every state is visible).
 
 ### Design system
-- Palette in `lib/theme/app_colors.dart`: Supreme Navy `#0B2D5B`, Ivory White `#F8FAFC`,
-  Royal Gold `#D4A017`, Emerald `#27AE60`, Sky `#3498DB`, Charcoal `#4B5563`.
+- Palette in `lib/theme/app_colors.dart`: the owner's emerald system — Deep
+  Emerald `#173F35`, Golden Yellow `#F9B928` (fills) and `#8A6508` (gold as text
+  on cream), Off-white `#F7F6F0`, Charcoal `#252A29`, Accent Orange `#F47732`.
+  Spec and mockup: [`docs/design/theme-emerald-gold/theme-spec.md`](docs/design/theme-emerald-gold/theme-spec.md).
+  The older navy names remain as aliases that now resolve to these values.
 - Type scale in `lib/theme/app_text.dart`.
 - `ThemeData` is intentionally minimal (`lib/theme/app_theme.dart`) so component styling
   lives in the reusable widgets and does not depend on version-specific theme classes.
