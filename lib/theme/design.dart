@@ -92,6 +92,24 @@ class Shadows {
       offset: Offset(0, 14),
     ),
   ];
+
+  /// Deeper emerald shadow, for surfaces that sit *on* colour: the navigation
+  /// bar, the promo banner, an emerald panel over the hero. Two shadows read as
+  /// one soft contact shadow rather than as a dark outline.
+  static const List<BoxShadow> glass = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x24173F35),
+      blurRadius: 26,
+      spreadRadius: -8,
+      offset: Offset(0, 14),
+    ),
+    BoxShadow(
+      color: Color(0x14173F35),
+      blurRadius: 10,
+      spreadRadius: -6,
+      offset: Offset(0, 4),
+    ),
+  ];
 }
 
 /// The standard card: white, hairline border, one soft shadow.
@@ -180,11 +198,22 @@ BoxDecoration creamSurface({
   bool raised = false,
   bool emerald = false,
 }) {
+  // A gradient, not a flat fill: white at the top-left fading to the page cream
+  // at the bottom-right. It costs one shader — the same as the flat colour — and
+  // is what stops a screen full of cards from looking like paper cut-outs. The
+  // screens that need full glass reflections use SupremeGlassCard; this is the
+  // floor every other surface inherits.
   return BoxDecoration(
-    color: raised ? AppColors.creamCardRaised : AppColors.creamCard,
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: raised
+          ? const <Color>[AppColors.creamCardRaised, AppColors.glassCreamDeep]
+          : const <Color>[AppColors.creamCard, AppColors.glassCreamDeep],
+    ),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      color: emerald ? AppColors.emeraldTint : AppColors.creamHairline,
+      color: emerald ? AppColors.goldEdge : AppColors.creamHairline,
     ),
     boxShadow: Shadows.soft,
   );

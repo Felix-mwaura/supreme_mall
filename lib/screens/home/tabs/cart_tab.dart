@@ -188,7 +188,7 @@ class _CartRow extends StatelessWidget {
               aspectRatio: 1,
               child: CatalogueImage(
                 product: line.product,
-                accent: AppColors.sky,
+                accent: AppColors.brandEmerald,
                 icon: Icons.shopping_bag_outlined,
                 borderRadius: Corners.tile,
                 onDark: true,

@@ -277,7 +277,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
         child: SectionHeaderDark(
           title: department.shortName,
           icon: department.icon,
-          iconColor: department.accent,
+          iconColor: AppColors.brandEmerald,
           trailing: Text(
             '${inDepartment.length}',
             style: AppText.caption.copyWith(
@@ -328,7 +328,7 @@ class _MerchantRow extends StatelessWidget {
                 color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(department.icon, size: 17, color: department.accent),
+              child: Icon(department.icon, size: 17, color: AppColors.brandEmerald),
             ),
             const SizedBox(width: 12),
             Expanded(

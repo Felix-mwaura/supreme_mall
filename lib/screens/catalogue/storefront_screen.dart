@@ -131,7 +131,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
           action: ok
               ? SnackBarAction(
                   label: 'View cart',
-                  textColor: AppColors.gold,
+                  textColor: AppColors.onEmerald,
                   onPressed: () => Navigator.of(context).pop(),
                 )
               : null,
@@ -184,7 +184,11 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: AppText.caption.copyWith(
                               fontSize: 10.5,
-                              color: widget.department.accent,
+                              fontWeight: FontWeight.w600,
+                              // Was the department accent: gold on cream for
+                              // Food, sky for Shopping. Accents are fills, not
+                              // ink — the subtitle is a caption.
+                              color: AppColors.brandInkMuted,
                             ),
                           ),
                         ],

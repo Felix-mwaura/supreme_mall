@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../theme/design.dart';
+import 'supreme_glass.dart';
 
 /// Tab order must match the shell's [IndexedStack] children.
 ///
@@ -61,7 +62,7 @@ class GlassBottomNav extends StatelessWidget {
           colors: <Color>[AppColors.brandEmeraldLift, AppColors.brandEmerald],
         ),
         borderRadius: BorderRadius.circular(Corners.bar),
-        border: Border.all(color: AppColors.emeraldHairline),
+        border: Border.all(color: AppColors.glassEdgeSide),
       ),
       child: Row(
         children: _tabs.map((_TabSpec spec) {
@@ -160,8 +161,26 @@ class GlassBottomNav extends StatelessWidget {
       MediaQuery.viewPaddingOf(context).bottom > 0 ? 14 : 18,
     );
 
+    // Liquid glass on emerald: the bar keeps its emerald fill and gains the same
+    // reflections every card in the app carries, so the navigator belongs to the
+    // system instead of sitting on top of it.
+    final Widget glassBar = Stack(
+      children: <Widget>[
+        bar,
+        Positioned.fill(
+          child: GlassReflection(radius: Corners.bar, tone: GlassTone.emerald),
+        ),
+      ],
+    );
+
     if (!enableBlur) {
-      return Padding(padding: inset, child: bar);
+      return Padding(
+        padding: inset,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Corners.bar),
+          child: glassBar,
+        ),
+      );
     }
 
     return Padding(
@@ -170,7 +189,7 @@ class GlassBottomNav extends StatelessWidget {
         borderRadius: BorderRadius.circular(Corners.bar),
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: bar,
+          child: glassBar,
         ),
       ),
     );

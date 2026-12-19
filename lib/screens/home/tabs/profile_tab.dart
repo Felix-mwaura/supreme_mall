@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/app_profile.dart';
+import '../../../config/app_info.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text.dart';
 import '../../../widgets/dark_surface.dart';
@@ -125,7 +126,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0x4DD4A017)),
+                  border: Border.all(color: AppColors.goldEdge),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -134,14 +135,24 @@ class _ProfileTabState extends State<ProfileTab> {
                       const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.brandEmerald,
+                        ),
                       )
                     else
-                      const Icon(Icons.logout_rounded, size: 16, color: AppColors.gold),
+                      const Icon(
+                        Icons.logout_rounded,
+                        size: 16,
+                        color: AppColors.goldInk,
+                      ),
                     const SizedBox(width: 8),
                     Text(
                       _signingOut ? 'Signing out…' : 'Sign out',
-                      style: AppText.button.copyWith(fontSize: 13, color: AppColors.gold),
+                      style: AppText.button.copyWith(
+                        fontSize: 13,
+                        color: AppColors.goldInk,
+                      ),
                     ),
                   ],
                 ),
@@ -149,7 +160,7 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Supreme Mall · v0.4\nSupreme Solutions Ltd · Nyeri, Kenya',
+              'Supreme Mall · v${AppInfo.version}\nSupreme Solutions Ltd · Nyeri, Kenya',
               textAlign: TextAlign.center,
               style: AppText.caption.copyWith(
                 fontSize: 9.5,

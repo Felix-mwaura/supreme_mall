@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/catalogue.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+import '../theme/design.dart';
 
 /// Image area shared by product cards and the product page.
 ///
@@ -18,6 +20,7 @@ class CatalogueImage extends StatelessWidget {
     this.icon = Icons.shopping_bag_outlined,
     this.borderRadius = 16,
     this.onDark = false,
+    this.fill = false,
   });
 
   final CatalogueProduct product;
@@ -25,19 +28,19 @@ class CatalogueImage extends StatelessWidget {
   final IconData icon;
   final double borderRadius;
 
-  /// Placeholder tone. Light surfaces (the redesigned customer screens) get an
-  /// ivory panel with a tinted monogram; dark ones keep the navy panel until
-  /// they are converted.
+  /// Kept for call sites written for the navy canvas. Every surface is cream
+  /// now, so this only deepens the placeholder wash slightly.
   final bool onDark;
+
+  /// Fill the parent's constraints instead of forcing a square. Grid cards use
+  /// this so the photo can share the tile with the footer instead of dictating
+  /// a fixed height (which is what left dead space under every product).
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: product.imageUrl == null
-            ? _Placeholder(accent: accent, icon: icon, onDark: onDark, label: product.name)
+    final Widget image = product.imageUrl == null
+        ? _Placeholder(accent: accent, icon: icon, onDark: onDark, label: product.name)
             : Image.network(
                 product.imageUrl!,
                 fit: BoxFit.cover,
@@ -69,8 +72,13 @@ class CatalogueImage extends StatelessWidget {
                   onDark: onDark,
                   label: product.name,
                 ),
-              ),
-      ),
+              );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: fill
+          ? SizedBox.expand(child: image)
+          : AspectRatio(aspectRatio: 1, child: image),
     );
   }
 }
@@ -91,6 +99,8 @@ class _Placeholder extends StatelessWidget {
     this.label = '',
   });
 
+  /// Still passed by every call site and still part of the card's contract; the
+  /// panel itself is now tone-neutral, so this only documents provenance.
   final Color accent;
   final IconData icon;
   final bool onDark;
@@ -105,34 +115,20 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onDark) {
-      return DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[AppColors.surfaceRaised, AppColors.surface],
-          ),
-        ),
-        child: Center(child: Icon(icon, size: 30, color: accent)),
-      );
-    }
-
+    // One cream panel for every surface. Identity comes from the glyph and the
+    // monogram rather than from a second colour: the four-tone department wash
+    // this replaced is what left blue and washed-gold panels on an emerald app.
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        // A whisper of the department accent, corner to corner.
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[
-                Color.alphaBlend(accent.withValues(alpha: 0.16), AppColors.ivory),
-                AppColors.ivory,
-                Color.alphaBlend(accent.withValues(alpha: 0.07), AppColors.white),
-              ],
-              stops: const <double>[0, 0.55, 1],
+              colors: onDark
+                  ? const <Color>[AppColors.brandCreamSunk, AppColors.brandCream]
+                  : const <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
             ),
           ),
         ),
@@ -140,7 +136,7 @@ class _Placeholder extends StatelessWidget {
         Positioned(
           right: -14,
           bottom: -18,
-          child: Icon(icon, size: 76, color: accent.withValues(alpha: 0.10)),
+          child: Icon(icon, size: 76, color: AppColors.emeraldTintSoft),
         ),
         Center(
           child: Container(
@@ -150,19 +146,17 @@ class _Placeholder extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: accent.withValues(alpha: 0.22)),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(color: Color(0x0D0B2D5B), blurRadius: 10, offset: Offset(0, 4)),
-              ],
+              border: Border.all(color: AppColors.goldEdge),
+              boxShadow: Shadows.resting,
             ),
             child: Text(
               _initial,
-              style: TextStyle(
-                fontFamily: 'serif',
+              style: const TextStyle(
+                fontFamily: AppText.sans,
                 fontSize: 20,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w800,
                 height: 1,
-                color: Color.alphaBlend(accent.withValues(alpha: 0.85), AppColors.navy),
+                color: AppColors.brandEmerald,
               ),
             ),
           ),
