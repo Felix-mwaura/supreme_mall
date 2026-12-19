@@ -36,7 +36,7 @@ class ProductDetailScreen extends StatelessWidget {
     final bool soldOut = !product.inStock;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.midnight,
         bottomNavigationBar: _PriceBar(product: product, accent: accent),

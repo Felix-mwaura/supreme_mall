@@ -84,7 +84,7 @@ class _AuthGateState extends State<AuthGate> {
       builder: (BuildContext context, AsyncSnapshot<AppProfile?> snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const _GateScaffold(
-            child: CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2.4),
+            child: CircularProgressIndicator(color: AppColors.emerald, strokeWidth: 2.4),
           );
         }
 
@@ -110,7 +110,7 @@ class _AuthGateState extends State<AuthGate> {
                   label: 'Sign out',
                   onPressed: _signOut,
                   background: AppColors.surface,
-                  foreground: AppColors.gold,
+                  foreground: AppColors.goldInk,
                 ),
               ],
             ),

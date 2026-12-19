@@ -231,7 +231,7 @@ class _FeaturedCard extends StatelessWidget {
                             : product.categoryName.toUpperCase(),
                         style: AppText.overline.copyWith(
                           fontSize: 9,
-                          color: AppColors.gold,
+                          color: AppColors.goldInk,
                         ),
                       ),
                       const SizedBox(height: 6),

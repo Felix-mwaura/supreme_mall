@@ -147,7 +147,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
         : 'Approved ${widget.department.shortName.toLowerCase()} merchants';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
         body: SafeArea(
@@ -210,7 +210,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
               const SizedBox(height: 4),
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.gold,
+                  color: AppColors.emerald,
                   backgroundColor: AppColors.surface,
                   onRefresh: () async {
                     _reload();
@@ -247,7 +247,7 @@ class _StorefrontScreenState extends State<StorefrontScreen> {
                               label: 'Try again',
                               onPressed: _reload,
                               background: AppColors.surface,
-                              foreground: AppColors.gold,
+                              foreground: AppColors.goldInk,
                             ),
                           ],
                         );

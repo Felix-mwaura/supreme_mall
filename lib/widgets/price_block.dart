@@ -16,7 +16,7 @@ class PriceBlock extends StatelessWidget {
     super.key,
     required this.product,
     this.size = 14,
-    this.color = AppColors.gold,
+    this.color = AppColors.goldInk,
     this.previousColor = AppColors.mutedText,
     this.showPrevious = true,
     this.belowPrevious = false,

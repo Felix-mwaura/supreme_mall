@@ -102,7 +102,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final Map<String, List<CartLine>> byMerchant = cart.byMerchant;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.midnight,
         body: DecoratedBox(
@@ -211,7 +211,7 @@ class _DeliveryPanel extends StatelessWidget {
           TextField(
             controller: area,
             textCapitalization: TextCapitalization.words,
-            cursorColor: AppColors.gold,
+            cursorColor: AppColors.goldInk,
             style: AppText.bodyTight.copyWith(color: AppColors.inkOnDark, fontSize: 13),
             decoration: _field('Area or estate, e.g. Nyeri Town', Icons.place_outlined),
           ),
@@ -219,7 +219,7 @@ class _DeliveryPanel extends StatelessWidget {
           TextField(
             controller: note,
             maxLines: 2,
-            cursorColor: AppColors.gold,
+            cursorColor: AppColors.goldInk,
             style: AppText.bodyTight.copyWith(color: AppColors.inkOnDark, fontSize: 13),
             decoration: _field('Landmark or note for the rider (optional)', Icons.notes_rounded),
           ),
@@ -339,7 +339,7 @@ class _Summary extends StatelessWidget {
               ),
               Text(
                 ksh(grandTotal.round()),
-                style: AppText.price.copyWith(fontSize: 22, color: AppColors.gold),
+                style: AppText.price.copyWith(fontSize: 22, color: AppColors.goldInk),
               ),
             ],
           ),

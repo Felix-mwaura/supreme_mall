@@ -51,7 +51,7 @@ class _BusinessStatusScreenState extends State<BusinessStatusScreen> {
       backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.gold,
+          color: AppColors.emerald,
           backgroundColor: AppColors.surface,
           onRefresh: () async {
             setState(() => _future = _load());
@@ -80,7 +80,7 @@ class _BusinessStatusScreenState extends State<BusinessStatusScreen> {
                     return const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
-                        child: CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2.4),
+                        child: CircularProgressIndicator(color: AppColors.emerald, strokeWidth: 2.4),
                       ),
                     );
                   }
@@ -115,7 +115,7 @@ class _BusinessStatusScreenState extends State<BusinessStatusScreen> {
                 label: 'Sign out',
                 onPressed: () => widget.onSignOut(),
                 background: AppColors.surface,
-                foreground: AppColors.gold,
+                foreground: AppColors.goldInk,
               ),
               const SizedBox(height: 16),
               Text(
@@ -144,7 +144,7 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color accent = switch (application.status) {
-      BusinessStatus.pending => AppColors.gold,
+      BusinessStatus.pending => AppColors.goldInk,
       BusinessStatus.approved => AppColors.emerald,
       BusinessStatus.rejected => const Color(0xFFE4572E),
       BusinessStatus.suspended => const Color(0xFFE4572E),

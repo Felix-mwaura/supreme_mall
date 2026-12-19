@@ -127,20 +127,9 @@ BoxDecoration glassSurface({
   bool selected = false,
   bool raised = false,
 }) {
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: <Color>[
-        AppColors.glassBlue.withValues(alpha: raised ? 0.86 : 0.78),
-        AppColors.deepNavy.withValues(alpha: 0.90),
-      ],
-    ),
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: selected ? AppColors.gold.withValues(alpha: 0.55) : AppColors.glassBorder,
-    ),
-  );
+  // Legacy name, emerald result: the card is white on cream, with a charcoal
+  // hairline and one soft emerald shadow. `selected` keeps the gold edge.
+  return creamSurface(radius: radius, raised: raised, emerald: selected);
 }
 
 /// The page background: one restrained vertical gradient for the whole app.
@@ -149,8 +138,7 @@ BoxDecoration glassSurface({
 const LinearGradient midnightBackground = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: <Color>[AppColors.midnight, Color(0xFF04101F), AppColors.deepNavy],
-  stops: <double>[0, 0.55, 1],
+  colors: <Color>[AppColors.brandCream, AppColors.brandCreamSunk],
 );
 
 /// The emerald system the owner's design prompt defines.

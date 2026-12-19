@@ -52,7 +52,7 @@ class SupremeSearchField extends StatelessWidget {
               onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
               autofocus: autofocus,
-              cursorColor: AppColors.gold,
+              cursorColor: AppColors.goldInk,
               style: AppText.bodyTight.copyWith(
                 color: AppColors.inkOnDark,
                 fontSize: 12.5,
