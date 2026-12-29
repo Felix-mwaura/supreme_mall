@@ -8,6 +8,7 @@ import '../../theme/design.dart';
 import '../../services/cart_service.dart';
 import '../../utils/money.dart';
 import '../../widgets/catalogue_image.dart';
+import '../../widgets/light_ribbons.dart';
 
 /// Product page: photo, name, merchant, price, availability, description.
 ///
@@ -311,148 +312,179 @@ class _PriceBarState extends State<_PriceBar> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[AppColors.glassFill, AppColors.glassFillDeep],
-        ),
-        border: Border(top: BorderSide(color: AppColors.glassBorder)),
+        gradient: emeraldHero,
+        border: Border(top: BorderSide(color: AppColors.emeraldHairline)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(color: Color(0x2E173F35), blurRadius: 24, offset: Offset(0, -6)),
+        ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Row(
+      child: Stack(
+        children: <Widget>[
+          // The footer is a canopy like any other: light ribbons at the app's one
+          // angle, painted behind the price and the button.
+          const Positioned.fill(child: LightRibbons()),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: <Widget>[
-                            Text(
-                              ksh(_product.price.round() * _quantity),
-                              style: AppText.price.copyWith(
-                                fontSize: 20,
-                                color: _soldOut ? AppColors.mutedText : AppColors.goldInk,
-                              ),
-                            ),
-                            if (_product.unitLabel != null) ...<Widget>[
-                              const SizedBox(width: 6),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: Text(
-                                  _product.unitLabel!,
-                                  style: AppText.caption.copyWith(
-                                    fontSize: 10,
-                                    color: AppColors.mutedText,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _soldOut ? 'Out of stock' : 'In stock · ${_product.stockQuantity} available',
-                          style: AppText.caption.copyWith(
-                            fontSize: 10,
-                            color: _soldOut ? AppColors.mutedText : AppColors.emerald,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!_soldOut)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.whiteFaint,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.glassBorder),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          _QtyButton(
-                            icon: Icons.remove_rounded,
-                            label: 'One less',
-                            onTap: _quantity > 1
-                                ? () => setState(() => _quantity -= 1)
-                                : null,
-                          ),
-                          SizedBox(
-                            width: 26,
-                            child: Text(
-                              '$_quantity',
-                              textAlign: TextAlign.center,
-                              style: AppText.caption.copyWith(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.inkOnDark,
-                              ),
-                            ),
-                          ),
-                          _QtyButton(
-                            icon: Icons.add_rounded,
-                            label: 'One more',
-                            onTap: _quantity < _ceiling
-                                ? () => setState(() => _quantity += 1)
-                                : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Semantics(
-                button: true,
-                enabled: !_soldOut && !_adding,
-                label: _soldOut ? 'Out of stock' : 'Add to cart',
-                child: GestureDetector(
-                  onTap: _soldOut || _adding ? null : _add,
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    width: double.infinity,
-                    constraints: const BoxConstraints(minHeight: 46),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: _soldOut
-                          ? AppColors.whiteFaint
-                          : (_adding ? AppColors.goldSoft : AppColors.gold),
-                      borderRadius: BorderRadius.circular(Corners.chip),
-                      border: _soldOut ? Border.all(color: AppColors.glassBorder) : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          _soldOut ? Icons.remove_shopping_cart_outlined : Icons.add_shopping_cart_rounded,
-                          size: 17,
-                          color: _soldOut ? AppColors.mutedText : AppColors.navy,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
                           _soldOut
                               ? 'Out of stock'
-                              : (_adding ? 'Adding…' : 'Add to cart'),
-                          style: AppText.button.copyWith(
-                            fontSize: 13,
-                            color: _soldOut ? AppColors.mutedText : AppColors.navy,
+                              : 'In stock · ${_product.stockQuantity} available',
+                          style: AppText.caption.copyWith(
+                            fontSize: 10.5,
+                            color: AppColors.onEmeraldMuted,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      if (!_soldOut) _quantityStepper(),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: <Widget>[
+                              Text(
+                                ksh(_product.price.round() * _quantity),
+                                style: AppText.price.copyWith(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                  color: _soldOut
+                                      ? AppColors.onEmeraldMuted
+                                      : AppColors.brandGold,
+                                ),
+                              ),
+                              if (_product.unitLabel != null) ...<Widget>[
+                                const SizedBox(width: 6),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 3),
+                                  child: Text(
+                                    _product.unitLabel!,
+                                    style: AppText.caption.copyWith(
+                                      fontSize: 10.5,
+                                      color: AppColors.onEmeraldMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 168, child: _addButton()),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Quantity stepper, dark-surface styling so it sits on the emerald footer.
+  Widget _quantityStepper() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.whiteGlass,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.glassEdgeSide),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _QtyButton(
+            icon: Icons.remove_rounded,
+            label: 'One less',
+            onTap: _quantity > 1 ? () => setState(() => _quantity -= 1) : null,
+            onDark: true,
+          ),
+          SizedBox(
+            width: 24,
+            child: Text(
+              '$_quantity',
+              textAlign: TextAlign.center,
+              style: AppText.caption.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.onEmerald,
+              ),
+            ),
+          ),
+          _QtyButton(
+            icon: Icons.add_rounded,
+            label: 'One more',
+            onTap: _quantity < _ceiling ? () => setState(() => _quantity += 1) : null,
+            onDark: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The one real action. Gold on emerald, sized so it never overflows when the
+  /// system text scale is raised: the label scales down inside a fixed box.
+  Widget _addButton() {
+    return Semantics(
+      button: true,
+      enabled: !_soldOut && !_adding,
+      label: _soldOut ? 'Out of stock' : 'Add to cart',
+      child: GestureDetector(
+        onTap: _soldOut || _adding ? null : _add,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 50,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: _soldOut
+                ? AppColors.whiteFaint
+                : (_adding ? AppColors.goldSoft : AppColors.brandGold),
+            borderRadius: BorderRadius.circular(Corners.chip),
+            boxShadow: _soldOut
+                ? null
+                : const <BoxShadow>[
+                    BoxShadow(color: Color(0x33173F35), blurRadius: 12, offset: Offset(0, 4)),
+                  ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  _soldOut
+                      ? Icons.remove_shopping_cart_outlined
+                      : Icons.add_shopping_cart_rounded,
+                  size: 17,
+                  color: _soldOut ? AppColors.onEmeraldMuted : AppColors.brandCharcoal,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _soldOut
+                      ? 'Out of stock'
+                      : (_adding ? 'Adding…' : 'Add to cart'),
+                  style: AppText.button.copyWith(
+                    fontSize: 13.5,
+                    color: _soldOut ? AppColors.onEmeraldMuted : AppColors.brandCharcoal,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -461,11 +493,17 @@ class _PriceBarState extends State<_PriceBar> {
 }
 
 class _QtyButton extends StatelessWidget {
-  const _QtyButton({required this.icon, required this.label, this.onTap});
+  const _QtyButton({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.onDark = false,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -482,7 +520,9 @@ class _QtyButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 16,
-            color: onTap == null ? AppColors.mutedText : AppColors.inkOnDark,
+            color: onTap == null
+                ? (onDark ? AppColors.whiteMuted : AppColors.mutedText)
+                : (onDark ? AppColors.onEmerald : AppColors.inkOnDark),
           ),
         ),
       ),
